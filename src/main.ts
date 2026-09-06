@@ -1,6 +1,73 @@
 import fs from "node:fs"
 
 // torque - my robot language
-const src = fs.readFileSync("examples/test.tq", "utf8")
 
-console.log(src)
+const file = process.argv[2]
+const src = fs.readFileSync(file, "utf8")
+
+function isDigit(c: string) {
+  return c >= "0" && c <= "9"
+}
+
+function isLetter(c: string) {
+  return /[A-Za-z_]/.test(c)
+}
+
+function tokenize(src: string) {
+  const tokens: any[] = []
+  let i = 0
+  let line = 1
+  let col = 0
+
+  while (i < src.length) {
+    const c = src[i]
+
+    if (c === "\n") {
+      line++
+      col = 0
+      i++
+      continue
+    }
+
+    if (c === " ") {
+      i++
+      col++
+      continue
+    }
+
+    if (isDigit(c)) {
+      const startCol = col
+      let text = ""
+      while (i < src.length && isDigit(src[i])) {
+        text += src[i]
+        i++
+        col++
+      }
+      tokens.push({ type: "num", text: text, value: parseFloat(text), line: line, col: startCol })
+      continue
+    }
+
+    if (isLetter(c)) {
+      const startCol = col
+      let text = ""
+      while (i < src.length && (isLetter(src[i]) || isDigit(src[i]))) {
+        text += src[i]
+        i++
+        col++
+      }
+      tokens.push({ type: "ident", text: text, line: line, col: startCol })
+      continue
+    }
+
+    // dont know this char yet, skip it
+    i++
+    col++
+  }
+
+  return tokens
+}
+
+const tokens = tokenize(src)
+for (const t of tokens) {
+  console.log(t.type, t.text)
+}
