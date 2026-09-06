@@ -29,9 +29,18 @@ function tokenize(src: string) {
       continue
     }
 
-    if (c === " ") {
+    if (c === " " || c === "\t" || c === "\r") {
       i++
       col++
+      continue
+    }
+
+    // comments
+    if (c === "/" && src[i + 1] === "/") {
+      while (i < src.length && src[i] !== "\n") {
+        i++
+        col++
+      }
       continue
     }
 
