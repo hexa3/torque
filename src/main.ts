@@ -59,6 +59,29 @@ function tokenize(src: string) {
       continue
     }
 
+    if (c === '"') {
+      const startCol = col
+      i++
+      col++
+      let str = ""
+      while (i < src.length && src[i] !== '"') {
+        str += src[i]
+        i++
+        col++
+      }
+      i++ // closing quote
+      col++
+      tokens.push({ type: "str", text: str, line: line, col: startCol })
+      continue
+    }
+
+    if ("+-*/%<>=!(){}[],:.@;".includes(c)) {
+      tokens.push({ type: "op", text: c, line: line, col: col })
+      i++
+      col++
+      continue
+    }
+
     // dont know this char yet, skip it
     i++
     col++
@@ -68,6 +91,7 @@ function tokenize(src: string) {
 }
 
 const tokens = tokenize(src)
+console.log(tokens)
 for (const t of tokens) {
   console.log(t.type, t.text)
 }
