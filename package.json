@@ -1,0 +1,9 @@
+{
+  "name": "torque",
+  "version": "0.0.1",
+  "description": "a little language for robots",
+  "type": "module",
+  "scripts": {
+    "start": "node src/main.ts"
+  }
+}
