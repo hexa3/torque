@@ -2,6 +2,13 @@ import fs from "node:fs"
 
 // torque - my robot language
 
+const KEYWORDS = new Set([
+  "fn", "let", "live", "loop", "topic", "on",
+  "if", "else", "while", "for", "in",
+  "return", "break", "continue",
+  "true", "false", "nil",
+])
+
 const file = process.argv[2]
 const src = fs.readFileSync(file, "utf8")
 
@@ -81,7 +88,8 @@ function tokenize(src: string) {
         i++
         col++
       }
-      tokens.push({ type: "ident", text: text, line: line, col: startCol })
+      const type = KEYWORDS.has(text) ? "kw" : "ident"
+      tokens.push({ type: type, text: text, line: line, col: startCol })
       continue
     }
 
