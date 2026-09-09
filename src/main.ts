@@ -47,7 +47,7 @@ function tokenize(src: string) {
     if (c === "/" && src[i + 1] === "*") {
       i += 2
       col += 2
-      while (i < src.lenght && !(src[i] === "*" && src[i + 1] === "/")) {
+      while (i < src.length && !(src[i] === "*" && src[i + 1] === "/")) {
         if (src[i] === "\n") {
           line++
           col = 0
