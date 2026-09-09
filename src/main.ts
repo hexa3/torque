@@ -71,7 +71,7 @@ function tokenize(src: string) {
     if (isDigit(c) || (c === "." && isDigit(src[i + 1]))) {
       const startCol = col
       let text = ""
-      while (i < src.length && isDigit(src[i])) {
+      while (i < src.length && (isDigit(src[i]) || src[i] === "_")) {
         text += src[i]
         i++
         col++
@@ -80,7 +80,7 @@ function tokenize(src: string) {
         text += src[i]
         i++
         col++
-        while (i < src.length && isDigit(src[i])) {
+        while (i < src.length && (isDigit(src[i]) || src[i] === "_")) {
           text += src[i]
           i++
           col++
@@ -103,7 +103,7 @@ function tokenize(src: string) {
           }
         }
       }
-      tokens.push({ type: "num", text: text, value: parseFloat(text), line: line, col: startCol })
+      tokens.push({ type: "num", text: text, value: parseFloat(text.replace(/_/g, "")), line: line, col: startCol })
       continue
     }
 
