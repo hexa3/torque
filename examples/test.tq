@@ -11,3 +11,5 @@ if sum > 100 {
 /* this is a
    block comment */
 let c = 1
+let d = 0.25
+let e = 1e-3

@@ -68,13 +68,40 @@ function tokenize(src: string) {
       continue
     }
 
-    if (isDigit(c)) {
+    if (isDigit(c) || (c === "." && isDigit(src[i + 1]))) {
       const startCol = col
       let text = ""
       while (i < src.length && isDigit(src[i])) {
         text += src[i]
         i++
         col++
+      }
+      if (src[i] === "." && isDigit(src[i + 1])) {
+        text += src[i]
+        i++
+        col++
+        while (i < src.length && isDigit(src[i])) {
+          text += src[i]
+          i++
+          col++
+        }
+      }
+      // 1e-3 style
+      if (src[i] === "e" || src[i] === "E") {
+        let j = 1
+        if (src[i + 1] === "+" || src[i + 1] === "-") j = 2
+        if (isDigit(src[i + j])) {
+          while (j-- > 0) {
+            text += src[i]
+            i++
+            col++
+          }
+          while (i < src.length && isDigit(src[i])) {
+            text += src[i]
+            i++
+            col++
+          }
+        }
       }
       tokens.push({ type: "num", text: text, value: parseFloat(text), line: line, col: startCol })
       continue
