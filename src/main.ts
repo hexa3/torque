@@ -44,6 +44,23 @@ function tokenize(src: string) {
       continue
     }
 
+    if (c === "/" && src[i + 1] === "*") {
+      i += 2
+      col += 2
+      while (i < src.lenght && !(src[i] === "*" && src[i + 1] === "/")) {
+        if (src[i] === "\n") {
+          line++
+          col = 0
+        } else {
+          col++
+        }
+        i++
+      }
+      i += 2
+      col += 2
+      continue
+    }
+
     if (isDigit(c)) {
       const startCol = col
       let text = ""

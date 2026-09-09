@@ -7,3 +7,7 @@ print("sum is", sum)
 if sum > 100 {
 	print("big")
 }
+
+/* this is a
+   block comment */
+let c = 1
