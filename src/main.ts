@@ -162,6 +162,15 @@ function tokenize(src: string) {
       continue
     }
 
+    const twoCharOps = ["->", "==", "!=", "<=", ">=", "+=", "-=", "*=", "/=", "&&", "||"]
+    const two = src.slice(i, i + 2)
+    if (twoCharOps.includes(two)) {
+      tokens.push({ type: "op", text: two, line: line, col: col })
+      i += 2
+      col += 2
+      continue
+    }
+
     if ("+-*/%<>=!(){}[],:.@;".includes(c)) {
       tokens.push({ type: "op", text: c, line: line, col: col })
       i++
