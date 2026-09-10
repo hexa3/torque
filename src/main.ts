@@ -152,7 +152,16 @@ function tokenize(src: string) {
       col++
       let str = ""
       while (i < src.length && src[i] !== '"') {
-        str += src[i]
+        if (src[i] === "\\") {
+          i++
+          col++
+          const esc = src[i]
+          if (esc === "n") str += "\n"
+          else if (esc === "t") str += "\t"
+          else str += esc
+        } else {
+          str += src[i]
+        }
         i++
         col++
       }

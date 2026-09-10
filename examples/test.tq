@@ -18,3 +18,4 @@ let half = 50%
 if a >= b && c != 2 {
   print("ok")
 }
+print("tab\there \"quoted\"")
