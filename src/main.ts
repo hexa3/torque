@@ -12,11 +12,10 @@ const KEYWORDS = new Set([
 const file = process.argv[2]
 const src = fs.readFileSync(file, "utf8")
 
+// longest first so "mm" wins over "m", "Nm" over "N"
 const UNIT_SUFFIXES = [
-  "m", "mm", "cm", "km", "inch", "in", "ft",
-  "deg", "rad", "rev",
-  "s", "ms", "us", "min",
-  "g", "kg", "hz", "N", "Nm",
+  "inch", "Nm", "mm", "cm", "km", "ft", "deg", "rad", "rev",
+  "ms", "us", "min", "kg", "hz", "m", "in", "s", "g", "N",
 ]
 
 function isDigit(c: string) {
@@ -25,6 +24,10 @@ function isDigit(c: string) {
 
 function isLetter(c: string) {
   return /[A-Za-z_]/.test(c)
+}
+
+function isIdentChar(c: string) {
+  return /[A-Za-z0-9_]/.test(c)
 }
 
 function tokenize(src: string) {
@@ -118,7 +121,7 @@ function tokenize(src: string) {
         col++
       } else {
         for (const u of UNIT_SUFFIXES) {
-          if (src.startsWith(u, i)) {
+          if (src.startsWith(u, i) && !isIdentChar(src[i + u.length] ?? "")) {
             unit = u
             i += u.length
             col += u.length
