@@ -12,6 +12,13 @@ const KEYWORDS = new Set([
 const file = process.argv[2]
 const src = fs.readFileSync(file, "utf8")
 
+const UNIT_SUFFIXES = [
+  "m", "mm", "cm", "km", "inch", "in", "ft",
+  "deg", "rad", "rev",
+  "s", "ms", "us", "min",
+  "g", "kg", "hz", "N", "Nm",
+]
+
 function isDigit(c: string) {
   return c >= "0" && c <= "9"
 }
@@ -103,7 +110,17 @@ function tokenize(src: string) {
           }
         }
       }
-      tokens.push({ type: "num", text: text, value: parseFloat(text.replace(/_/g, "")), line: line, col: startCol })
+      // unit right after the number, like 120mm
+      let unit = undefined
+      for (const u of UNIT_SUFFIXES) {
+        if (src.startsWith(u, i)) {
+          unit = u
+          i += u.length
+          col += u.length
+          break
+        }
+      }
+      tokens.push({ type: "num", text: text, value: parseFloat(text.replace(/_/g, "")), unit: unit, line: line, col: startCol })
       continue
     }
 
@@ -154,5 +171,5 @@ function tokenize(src: string) {
 const tokens = tokenize(src)
 console.log(tokens)
 for (const t of tokens) {
-  console.log(t.type, t.text)
+  console.log(t.type, t.text, t.unit ?? "")
 }

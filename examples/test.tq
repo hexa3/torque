@@ -1,6 +1,7 @@
 // my first torque program
-let a = 120
-let b = 30
+let a = 120mm
+let b = 30cm
+let t = 250ms
 let sum = a + b   // add them
 print("sum is", sum)
 
