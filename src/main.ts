@@ -112,12 +112,18 @@ function tokenize(src: string) {
       }
       // unit right after the number, like 120mm
       let unit = undefined
-      for (const u of UNIT_SUFFIXES) {
-        if (src.startsWith(u, i)) {
-          unit = u
-          i += u.length
-          col += u.length
-          break
+      if (src[i] === "%") {
+        unit = "%"
+        i++
+        col++
+      } else {
+        for (const u of UNIT_SUFFIXES) {
+          if (src.startsWith(u, i)) {
+            unit = u
+            i += u.length
+            col += u.length
+            break
+          }
         }
       }
       tokens.push({ type: "num", text: text, value: parseFloat(text.replace(/_/g, "")), unit: unit, line: line, col: startCol })

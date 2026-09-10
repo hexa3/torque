@@ -14,3 +14,4 @@ if sum > 100 {
 let c = 1
 let d = 0.25
 let e = 1e-3
+let half = 50%
