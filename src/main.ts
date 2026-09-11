@@ -34,14 +34,14 @@ function tokenize(src: string) {
   const tokens: any[] = []
   let i = 0
   let line = 1
-  let col = 0
+  let col = 1
 
   while (i < src.length) {
     const c = src[i]
 
     if (c === "\n") {
       line++
-      col = 0
+      col = 1
       i++
       continue
     }
@@ -67,7 +67,7 @@ function tokenize(src: string) {
       while (i < src.length && !(src[i] === "*" && src[i + 1] === "/")) {
         if (src[i] === "\n") {
           line++
-          col = 0
+          col = 1
         } else {
           col++
         }
@@ -187,9 +187,7 @@ function tokenize(src: string) {
       continue
     }
 
-    // dont know this char yet, skip it
-    i++
-    col++
+    throw new Error(`unexpected character '${c}' at line ${line}, col ${col}`)
   }
 
   return tokens
