@@ -80,6 +80,7 @@ function tokenize(src: string) {
         }
         i++
       }
+      if (i >= src.length) throw new Error("unterminated block comment")
       i += 2
       col += 2
       continue
@@ -172,6 +173,7 @@ function tokenize(src: string) {
         i++
         col++
       }
+      if (i >= src.length) throw new Error(`unterminated string at line ${line}`)
       i++ // closing quote
       col++
       tokens.push({ type: "str", text: str, line: line, col: startCol })
