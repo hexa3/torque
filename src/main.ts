@@ -30,6 +30,13 @@ function isIdentChar(c: string) {
   return /[A-Za-z0-9_]/.test(c)
 }
 
+function endsOperand(tokens: any[]) {
+  const last = tokens[tokens.length - 1]
+  if (!last) return false
+  return last.type === "num" || last.type === "str" || last.type === "ident" ||
+    (last.type === "op" && (last.text === ")" || last.text === "]"))
+}
+
 function tokenize(src: string) {
   const tokens: any[] = []
   let i = 0
@@ -172,7 +179,8 @@ function tokenize(src: string) {
     }
 
     // topic names like /arm/joint_state
-    if (c === "/" && isLetter(src[i + 1] ?? "")) {
+    // but if the thing before can end a value, its just division
+    if (c === "/" && isLetter(src[i + 1] ?? "") && !endsOperand(tokens)) {
       const startCol = col
       let path = ""
       i++
