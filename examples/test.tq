@@ -21,3 +21,4 @@ if a >= b && c != 2 {
 print("tab\there \"quoted\"")
 publish(/arm/state, a)
 let v = a/t
+#[tool("does a thing")]

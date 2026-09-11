@@ -194,6 +194,13 @@ function tokenize(src: string) {
       continue
     }
 
+    if (c === "#" && src[i + 1] === "[") {
+      tokens.push({ type: "anno", text: "#[", line: line, col: col })
+      i += 2
+      col += 2
+      continue
+    }
+
     const twoCharOps = ["->", "==", "!=", "<=", ">=", "+=", "-=", "*=", "/=", "&&", "||"]
     const two = src.slice(i, i + 2)
     if (twoCharOps.includes(two)) {
