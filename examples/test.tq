@@ -19,3 +19,5 @@ if a >= b && c != 2 {
   print("ok")
 }
 print("tab\there \"quoted\"")
+publish(/arm/state, a)
+let v = a/t

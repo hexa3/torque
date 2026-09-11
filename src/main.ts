@@ -171,6 +171,21 @@ function tokenize(src: string) {
       continue
     }
 
+    // topic names like /arm/joint_state
+    if (c === "/" && isLetter(src[i + 1] ?? "")) {
+      const startCol = col
+      let path = ""
+      i++
+      col++
+      while (i < src.length && /[A-Za-z0-9_\/\-]/.test(src[i])) {
+        path += src[i]
+        i++
+        col++
+      }
+      tokens.push({ type: "topic", text: "/" + path, path: path, line: line, col: startCol })
+      continue
+    }
+
     const twoCharOps = ["->", "==", "!=", "<=", ">=", "+=", "-=", "*=", "/=", "&&", "||"]
     const two = src.slice(i, i + 2)
     if (twoCharOps.includes(two)) {
