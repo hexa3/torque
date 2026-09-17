@@ -13,6 +13,16 @@ const file = process.argv[2]
 const src = fs.readFileSync(file, "utf8")
 
 // longest first so "mm" wins over "m", "Nm" over "N"
+class TorqueSyntaxError extends Error {
+  line: number
+  col: number
+  constructor(msg: string, line: number, col: number) {
+    super(msg)
+    this.line = line
+    this.col = col
+  }
+}
+
 interface Token {
   type: string
   text: string
@@ -90,7 +100,7 @@ function tokenize(src: string) {
         }
         i++
       }
-      if (i >= src.length) throw new Error("unterminated block comment")
+      if (i >= src.length) throw new TorqueSyntaxError("unterminated block comment", line, col)
       i += 2
       col += 2
       continue
@@ -183,7 +193,7 @@ function tokenize(src: string) {
         i++
         col++
       }
-      if (i >= src.length) throw new Error(`unterminated string at line ${line}`)
+      if (i >= src.length) throw new TorqueSyntaxError("unterminated string", line, col)
       i++ // closing quote
       col++
       tokens.push({ type: "str", text: str, line: line, col: startCol })
@@ -229,13 +239,25 @@ function tokenize(src: string) {
       continue
     }
 
-    throw new Error(`unexpected character '${c}' at line ${line}, col ${col}`)
+    throw new TorqueSyntaxError(`unexpected character '${c}'`, line, col)
   }
 
   return tokens
 }
 
-const tokens = tokenize(src)
+let tokens: Token[] = []
+try {
+  tokens = tokenize(src)
+} catch (e) {
+  if (e instanceof TorqueSyntaxError) {
+    const lines = src.split("\n")
+    console.log(`${file}:${e.line}:${e.col}: ${e.message}`)
+    console.log("    " + lines[e.line - 1])
+    console.log("    " + " ".repeat(e.col - 1) + "^")
+    process.exit(1)
+  }
+  throw e
+}
 for (const t of tokens) {
   console.log(t.type, t.text, t.unit ?? "")
 }
