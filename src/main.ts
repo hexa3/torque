@@ -226,7 +226,6 @@ function tokenize(src: string) {
 }
 
 const tokens = tokenize(src)
-console.log(tokens)
 for (const t of tokens) {
   console.log(t.type, t.text, t.unit ?? "")
 }
