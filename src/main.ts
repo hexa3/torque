@@ -13,6 +13,16 @@ const file = process.argv[2]
 const src = fs.readFileSync(file, "utf8")
 
 // longest first so "mm" wins over "m", "Nm" over "N"
+interface Token {
+  type: string
+  text: string
+  value?: number
+  unit?: string
+  path?: string
+  line: number
+  col: number
+}
+
 const UNIT_SUFFIXES = [
   "inch", "Nm", "mm", "cm", "km", "ft", "deg", "rad", "rev",
   "ms", "us", "min", "kg", "hz", "m", "in", "s", "g", "N",
@@ -30,7 +40,7 @@ function isIdentChar(c: string) {
   return /[A-Za-z0-9_]/.test(c)
 }
 
-function endsOperand(tokens: any[]) {
+function endsOperand(tokens: Token[]) {
   const last = tokens[tokens.length - 1]
   if (!last) return false
   return last.type === "num" || last.type === "str" || last.type === "ident" ||
@@ -38,7 +48,7 @@ function endsOperand(tokens: any[]) {
 }
 
 function tokenize(src: string) {
-  const tokens: any[] = []
+  const tokens: Token[] = []
   let i = 0
   let line = 1
   let col = 1
@@ -122,7 +132,7 @@ function tokenize(src: string) {
         }
       }
       // unit right after the number, like 120mm
-      let unit = undefined
+      let unit: string | undefined = undefined
       if (src[i] === "%") {
         unit = "%"
         i++
