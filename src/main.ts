@@ -16,7 +16,7 @@ class Parser {
   }
 
   parseExpr(): Expr {
-    return this.parseAdditive()
+    return this.parseEquality()
   }
 
   // parseBinary(): Expr {
@@ -28,6 +28,22 @@ class Parser {
   //   return l
   // }
 
+  parseEquality(): Expr {
+    let l = this.parseComparison()
+    while (this.checkOp("==") || this.checkOp("!=")) {
+      const op = this.advance()
+      l = { kind: "binary", op: op.text, l, r: this.parseComparison(), pos: l.pos }
+    }
+    return l
+  }
+  parseComparison(): Expr {
+    let l = this.parseAdditive()
+    while (this.checkOps(new Set(["<", ">", "<=", ">="]))) {
+      const op = this.advance()
+      l = { kind: "binary", op: op.text, l, r: this.parseAdditive(), pos: l.pos }
+    }
+    return l
+  }
   parseAdditive(): Expr {
     let l = this.parseMultiplicative()
     while (this.checkOp("+") || this.checkOp("-")) {
