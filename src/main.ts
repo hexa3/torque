@@ -2,8 +2,74 @@ import fs from "node:fs"
 import { Lexer } from "./lexer.ts"
 import { TorqueSyntaxError } from "./tokens.ts"
 import type { Token } from "./tokens.ts"
+import type { Expr } from "./ast.ts"
 
 // torque - my robot language
+
+// ---- parser ----
+
+class Parser {
+  p = 0
+  toks: Token[]
+  constructor(toks: Token[]) {
+    this.toks = toks
+  }
+
+  parseExpr(): Expr {
+    return this.parseUnary()
+  }
+
+  parseUnary(): Expr {
+    if (this.checkOp("-") || this.checkOp("!")) {
+      const tmp = this.advance()
+      return { kind: "unary", op: tmp.text as "-" | "!", expr: this.parseUnary(), pos: this.here() }
+    }
+    return this.parsePrimary()
+  }
+
+  parsePrimary(): Expr {
+    const t = this.peek()
+    const pos = { line: t.line, col: t.col }
+    if (t.tt === "num") {
+      this.advance()
+      return { kind: "num", value: t.value ?? 0, unit: t.unit, pos }
+    }
+    if (t.tt === "str") { this.advance(); return { kind: "str", value: t.str ?? "", pos } }
+    if (t.tt === "ident") { this.advance(); return { kind: "ident", name: t.text, pos } }
+    if (t.tt === "kw") {
+      if (t.text === "true" || t.text === "false") {
+        this.advance()
+        return { kind: "bool", value: t.text === "true", pos }
+      }
+      if (t.text === "nil") { this.advance(); return { kind: "nil", pos } }
+    }
+    if (t.tt === "op" && t.text === "(") {
+      this.advance()
+      const e = this.parseExpr()
+      this.expectOp(")")
+      return e
+    }
+    this.err(`unexpected token '${t.text}'`)
+  }
+
+  // ---- token utilities ----
+  here() { const t = this.peek(); return { line: t.line, col: t.col } }
+  peek(o = 0): Token { return this.toks[Math.min(this.p + o, this.toks.length - 1)] }
+  advance(): Token { return this.toks[this.p++] }
+  atEof(): boolean { return this.peek().tt === "eof" }
+  checkOp(o: string): boolean { const t = this.peek(); return t.tt === "op" && t.text === o }
+  matchOp(o: string): boolean { if (this.checkOp(o)) { this.p++; return true } return false }
+  expectOp(o: string): Token {
+    if (!this.checkOp(o)) this.err(`expected '${o}', got '${this.peek().text}'`)
+    return this.advance()
+  }
+  err(msg: string): never {
+    const t = this.peek()
+    throw new TorqueSyntaxError(msg, t.line, t.col)
+  }
+}
+
+// ---- end parser ----
 
 const file = process.argv[2]
 const src = fs.readFileSync(file, "utf8")
@@ -22,6 +88,8 @@ try {
   throw e
 }
 
-for (const t of tokens) {
-  console.log(t.tt, t.text, t.unit ?? "")
+const parser = new Parser(tokens)
+while (!parser.atEof()) {
+  const e = parser.parseExpr()
+  console.log(JSON.stringify(e))
 }

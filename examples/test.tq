@@ -1,24 +1,6 @@
-// my first torque program
-let a = 120mm
-let b = 30cm
-let t = 250ms
-let sum = a + b   // add them
-print("sum is", sum)
-
-if sum > 100 {
-	print("big")
-}
-
-/* this is a
-   block comment */
-let c = 1
-let d = 0.25
-let e = 1e-3
-let half = 50%
-if a >= b && c != 2 {
-  print("ok")
-}
-print("tab\there \"quoted\"")
-publish(/arm/state, a)
-let v = a/t
-#[tool("does a thing")]
+// testing the parser
+42
+-(12mm)
+"hello"
+true
+nil
