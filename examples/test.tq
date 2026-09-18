@@ -4,3 +4,4 @@
 "hello"
 true
 nil
+1 + 2 * 3

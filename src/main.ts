@@ -16,7 +16,16 @@ class Parser {
   }
 
   parseExpr(): Expr {
-    return this.parseUnary()
+    return this.parseBinary()
+  }
+
+  parseBinary(): Expr {
+    let l = this.parseUnary()
+    while (this.checkOp("+") || this.checkOp("-") || this.checkOp("*") || this.checkOp("/") || this.checkOp("%")) {
+      const tmp = this.advance()
+      l = { kind: "binary", op: tmp.text, l, r: this.parseUnary(), pos: l.pos }
+    }
+    return l
   }
 
   parseUnary(): Expr {
