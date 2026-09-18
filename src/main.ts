@@ -16,7 +16,7 @@ class Parser {
   }
 
   parseExpr(): Expr {
-    return this.parseEquality()
+    return this.parseOr()
   }
 
   // parseBinary(): Expr {
@@ -28,6 +28,22 @@ class Parser {
   //   return l
   // }
 
+  parseOr(): Expr {
+    let l = this.parseAnd()
+    while (this.checkOp("||")) {
+      const pos = this.here(); this.advance()
+      l = { kind: "binary", op: "||", l, r: this.parseAnd(), pos }
+    }
+    return l
+  }
+  parseAnd(): Expr {
+    let l = this.parseEquality()
+    while (this.checkOp("&&")) {
+      const pos = this.here(); this.advance()
+      l = { kind: "binary", op: "&&", l, r: this.parseEquality(), pos }
+    }
+    return l
+  }
   parseEquality(): Expr {
     let l = this.parseComparison()
     while (this.checkOp("==") || this.checkOp("!=")) {
