@@ -16,14 +16,31 @@ class Parser {
   }
 
   parseExpr(): Expr {
-    return this.parseBinary()
+    return this.parseAdditive()
   }
 
-  parseBinary(): Expr {
+  // parseBinary(): Expr {
+  //   let l = this.parseUnary()
+  //   while (this.checkOp("+") || this.checkOp("-") || this.checkOp("*") || this.checkOp("/") || this.checkOp("%")) {
+  //     const tmp = this.advance()
+  //     l = { kind: "binary", op: tmp.text, l, r: this.parseUnary(), pos: l.pos }
+  //   }
+  //   return l
+  // }
+
+  parseAdditive(): Expr {
+    let l = this.parseMultiplicative()
+    while (this.checkOp("+") || this.checkOp("-")) {
+      const op = this.advance()
+      l = { kind: "binary", op: op.text, l, r: this.parseMultiplicative(), pos: l.pos }
+    }
+    return l
+  }
+  parseMultiplicative(): Expr {
     let l = this.parseUnary()
-    while (this.checkOp("+") || this.checkOp("-") || this.checkOp("*") || this.checkOp("/") || this.checkOp("%")) {
-      const tmp = this.advance()
-      l = { kind: "binary", op: tmp.text, l, r: this.parseUnary(), pos: l.pos }
+    while (this.checkOps(new Set(["*", "/", "%"]))) {
+      const op = this.advance()
+      l = { kind: "binary", op: op.text, l, r: this.parseUnary(), pos: l.pos }
     }
     return l
   }
@@ -67,6 +84,7 @@ class Parser {
   advance(): Token { return this.toks[this.p++] }
   atEof(): boolean { return this.peek().tt === "eof" }
   checkOp(o: string): boolean { const t = this.peek(); return t.tt === "op" && t.text === o }
+  checkOps(ops: Set<string>): boolean { const t = this.peek(); return t.tt === "op" && ops.has(t.text) }
   matchOp(o: string): boolean { if (this.checkOp(o)) { this.p++; return true } return false }
   expectOp(o: string): Token {
     if (!this.checkOp(o)) this.err(`expected '${o}', got '${this.peek().text}'`)
