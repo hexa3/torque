@@ -14,6 +14,7 @@ export type Expr =
   | Index
   | Member
   | ArrayLit
+  | MapLit
 
 export interface NumLit { pos: Pos;
   kind: "num"
@@ -31,3 +32,4 @@ export interface Call  { pos: Pos; kind: "call"; callee: Expr; args: Expr[] }
 export interface Index  { pos: Pos; kind: "index"; obj: Expr; index: Expr }
 export interface Member  { pos: Pos; kind: "member"; obj: Expr; name: string }
 export interface ArrayLit  { pos: Pos; kind: "arraylit"; items: Expr[] }
+export interface MapLit  { pos: Pos; kind: "maplit"; entries: [string, Expr][] }

@@ -157,6 +157,17 @@ class Parser {
       this.expectOp("]")
       return { kind: "arraylit", items: x2, pos }
     }
+    if (t.tt === "op" && t.text === "{") {
+      this.advance()
+      const entries: [string, Expr][] = []
+      if (!this.checkOp("}")) {
+        const k = this.expectIdentOrUnitWord()
+        this.expectOp(":")
+        entries.push([k, this.parseExpr()])
+      }
+      this.expectOp("}")
+      return { kind: "maplit", entries, pos }
+    }
     this.err(`unexpected token '${t.text}'`)
   }
 

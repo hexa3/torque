@@ -14,3 +14,4 @@ xs[0]
 a.b.c
 (1500mm).to(m)
 print([1, 2, 3,])
+{speed: 2}
