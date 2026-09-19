@@ -8,3 +8,5 @@ nil
 1 + 1 == 2
 3 >= 2
 true && false || true
+print("hi", 1 + 2)
+foo()

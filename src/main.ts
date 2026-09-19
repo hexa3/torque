@@ -82,7 +82,30 @@ class Parser {
       const tmp = this.advance()
       return { kind: "unary", op: tmp.text as "-" | "!", expr: this.parseUnary(), pos: this.here() }
     }
-    return this.parsePrimary()
+    return this.parsePostfix()
+  }
+
+  parsePostfix(): Expr {
+    let e = this.parsePrimary()
+    for (;;) {
+      if (this.checkOp("(")) {
+        const pos = this.here()
+        this.advance()
+        const arr2: Expr[] = []
+        if (!this.checkOp(")")) {
+          for (;;) {
+            arr2.push(this.parseExpr())
+            if (!this.matchOp(",")) break
+            if (this.checkOp(")")) break // trailing comma
+          }
+        }
+        this.expectOp(")")
+        e = { kind: "call", callee: e, args: arr2, pos }
+        continue
+      }
+      break
+    }
+    return e
   }
 
   parsePrimary(): Expr {
