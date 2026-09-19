@@ -10,3 +10,4 @@ nil
 true && false || true
 print("hi", 1 + 2)
 foo()
+xs[0]

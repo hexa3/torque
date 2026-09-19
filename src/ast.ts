@@ -11,6 +11,7 @@ export type Expr =
   | Unary
   | Binary
   | Call
+  | Index
 
 export interface NumLit { pos: Pos;
   kind: "num"
@@ -25,3 +26,4 @@ export interface Ident  { pos: Pos; kind: "ident"; name: string }
 export interface Unary  { pos: Pos; kind: "unary"; op: "-" | "!"; expr: Expr }
 export interface Binary  { pos: Pos; kind: "binary"; op: string; l: Expr; r: Expr }
 export interface Call  { pos: Pos; kind: "call"; callee: Expr; args: Expr[] }
+export interface Index  { pos: Pos; kind: "index"; obj: Expr; index: Expr }

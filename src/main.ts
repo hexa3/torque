@@ -103,6 +103,14 @@ class Parser {
         e = { kind: "call", callee: e, args: arr2, pos }
         continue
       }
+      if (this.checkOp("[")) {
+        const pos = this.here()
+        this.advance()
+        const idx = this.parseExpr()
+        this.expectOp("]")
+        e = { kind: "index", obj: e, index: idx, pos }
+        continue
+      }
       break
     }
     return e
