@@ -111,6 +111,12 @@ class Parser {
         e = { kind: "index", obj: e, index: idx, pos }
         continue
       }
+      if (this.checkOp(".")) {
+        this.advance()
+        const name = this.expectIdentOrUnitWord()
+        e = { kind: "member", obj: e, name, pos: e.pos }
+        continue
+      }
       break
     }
     return e
@@ -152,6 +158,13 @@ class Parser {
   expectOp(o: string): Token {
     if (!this.checkOp(o)) this.err(`expected '${o}', got '${this.peek().text}'`)
     return this.advance()
+  }
+  expectIdentOrUnitWord(): string {
+    const t = this.peek()
+    if (t.tt === "op" && t.text === "%") { this.advance(); return "%" }
+    if (t.tt !== "ident" && t.tt !== "kw") this.err(`expected identifier, got '${t.text}'`)
+    this.advance()
+    return t.text
   }
   err(msg: string): never {
     const t = this.peek()

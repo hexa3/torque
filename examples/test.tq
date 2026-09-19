@@ -11,3 +11,5 @@ true && false || true
 print("hi", 1 + 2)
 foo()
 xs[0]
+a.b.c
+(1500mm).to(m)
