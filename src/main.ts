@@ -144,6 +144,19 @@ class Parser {
       this.expectOp(")")
       return e
     }
+    if (t.tt === "op" && t.text === "[") {
+      this.advance()
+      const x2: Expr[] = []
+      if (!this.checkOp("]")) {
+        for (;;) {
+          x2.push(this.parseExpr())
+          if (!this.matchOp(",")) break
+          if (this.checkOp("]")) break // trailing comma
+        }
+      }
+      this.expectOp("]")
+      return { kind: "arraylit", items: x2, pos }
+    }
     this.err(`unexpected token '${t.text}'`)
   }
 

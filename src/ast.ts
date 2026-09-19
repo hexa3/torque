@@ -13,6 +13,7 @@ export type Expr =
   | Call
   | Index
   | Member
+  | ArrayLit
 
 export interface NumLit { pos: Pos;
   kind: "num"
@@ -29,3 +30,4 @@ export interface Binary  { pos: Pos; kind: "binary"; op: string; l: Expr; r: Exp
 export interface Call  { pos: Pos; kind: "call"; callee: Expr; args: Expr[] }
 export interface Index  { pos: Pos; kind: "index"; obj: Expr; index: Expr }
 export interface Member  { pos: Pos; kind: "member"; obj: Expr; name: string }
+export interface ArrayLit  { pos: Pos; kind: "arraylit"; items: Expr[] }
