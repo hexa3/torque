@@ -161,9 +161,13 @@ class Parser {
       this.advance()
       const entries: [string, Expr][] = []
       if (!this.checkOp("}")) {
-        const k = this.expectIdentOrUnitWord()
-        this.expectOp(":")
-        entries.push([k, this.parseExpr()])
+        for (;;) {
+          const k = this.expectIdentOrUnitWord()
+          this.expectOp(":")
+          entries.push([k, this.parseExpr()])
+          if (!this.matchOp(",")) break
+          if (this.checkOp("}")) break // trailing comma
+        }
       }
       this.expectOp("}")
       return { kind: "maplit", entries, pos }
