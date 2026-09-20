@@ -3,3 +3,5 @@ let a = 120mm
 let b: Length = 30cm
 live speed = 1.5;
 print("sum is", a + b)
+a = 5mm
+a += 1mm

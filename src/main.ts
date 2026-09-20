@@ -8,6 +8,8 @@ import type { Expr, Stmt } from "./ast.ts"
 
 // ---- parser ----
 
+const ASSIGN_OPS = new Set(["=", "+=", "-=", "*=", "/="])
+
 class Parser {
   p = 0
   toks: Token[]
@@ -59,6 +61,13 @@ class Parser {
 
     // Expression or assignment.
     const expr = this.parseExpr()
+    if (this.checkOps(ASSIGN_OPS)) {
+      const opTok = this.advance()
+      const value = this.parseExpr()
+      this.terminated()
+      validateAssignTarget(expr, opTok)
+      return { kind: "assign", target: expr, op: opTok.text as never, value, pos }
+    }
     this.terminated()
     return { kind: "exprstmt", expr, pos }
   }
@@ -271,6 +280,12 @@ class Parser {
   err(msg: string): never {
     const t = this.peek()
     throw new TorqueSyntaxError(msg, t.line, t.col)
+  }
+}
+
+function validateAssignTarget(expr: Expr, tok: Token) {
+  if (expr.kind !== "ident" && expr.kind !== "index" && expr.kind !== "member") {
+    throw new TorqueSyntaxError("invalid assignment target", tok.line, tok.col)
   }
 }
 
