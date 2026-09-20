@@ -35,3 +35,40 @@ export interface Index  { pos: Pos; kind: "index"; obj: Expr; index: Expr }
 export interface Member  { pos: Pos; kind: "member"; obj: Expr; name: string }
 export interface ArrayLit  { pos: Pos; kind: "arraylit"; items: Expr[] }
 export interface MapLit  { pos: Pos; kind: "maplit"; entries: [string, Expr][] }
+
+export type Stmt =
+  | LetStmt
+  | Assign
+  | IfStmt
+  | WhileStmt
+  | ForStmt
+  | ReturnStmt
+  | BreakStmt
+  | ContinueStmt
+  | ExprStmt
+
+export interface LetStmt { pos: Pos;
+  kind: "let"
+  name: string
+  isLive: boolean
+  typeName?: string       // optional annotation `let x: Length = ...`
+  init: Expr
+}
+export interface Assign { pos: Pos;
+  kind: "assign"
+  target: Expr            // Ident | Index | Member
+  op: "=" | "+=" | "-=" | "*=" | "/="
+  value: Expr
+}
+export interface IfStmt { pos: Pos;
+  kind: "if"
+  cond: Expr
+  then: Stmt[]
+  else?: Stmt[]           // may itself contain a single nested if
+}
+export interface WhileStmt  { pos: Pos; kind: "while"; cond: Expr; body: Stmt[] }
+export interface ForStmt  { pos: Pos; kind: "for"; varName: string; iter: Expr; body: Stmt[] }
+export interface ReturnStmt  { pos: Pos; kind: "return"; value?: Expr }
+export interface BreakStmt  { pos: Pos; kind: "break" }
+export interface ContinueStmt  { pos: Pos; kind: "continue" }
+export interface ExprStmt  { pos: Pos; kind: "exprstmt"; expr: Expr }
