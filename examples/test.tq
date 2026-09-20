@@ -16,3 +16,5 @@ a.b.c
 print([1, 2, 3,])
 {speed: 2}
 {a: 1, b: 2}
+publish(/joint_state, 1)
+print((0.5).to(%))

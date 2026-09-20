@@ -8,6 +8,7 @@ export type Expr =
   | BoolLit
   | NilLit
   | Ident
+  | TopicRef
   | Unary
   | Binary
   | Call
@@ -25,6 +26,7 @@ export interface StrLit  { pos: Pos; kind: "str"; value: string }
 export interface BoolLit  { pos: Pos; kind: "bool"; value: boolean }
 export interface NilLit  { pos: Pos; kind: "nil" }
 export interface Ident  { pos: Pos; kind: "ident"; name: string }
+export interface TopicRef  { pos: Pos; kind: "topicref"; path: string }
 
 export interface Unary  { pos: Pos; kind: "unary"; op: "-" | "!"; expr: Expr }
 export interface Binary  { pos: Pos; kind: "binary"; op: string; l: Expr; r: Expr }

@@ -125,11 +125,17 @@ class Parser {
   parsePrimary(): Expr {
     const t = this.peek()
     const pos = { line: t.line, col: t.col }
+    if (t.tt === "op" && t.text === "%") {
+      // bare % as a unit word, e.g. x.to(%) — evaluated only by .to()
+      this.advance()
+      return { kind: "member", obj: { kind: "num", value: 0, pos }, name: "%", pos }
+    }
     if (t.tt === "num") {
       this.advance()
       return { kind: "num", value: t.value ?? 0, unit: t.unit, pos }
     }
     if (t.tt === "str") { this.advance(); return { kind: "str", value: t.str ?? "", pos } }
+    if (t.tt === "topic") { this.advance(); return { kind: "topicref", path: t.path!, pos } }
     if (t.tt === "ident") { this.advance(); return { kind: "ident", name: t.text, pos } }
     if (t.tt === "kw") {
       if (t.text === "true" || t.text === "false") {
