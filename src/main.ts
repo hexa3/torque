@@ -2,7 +2,7 @@ import fs from "node:fs"
 import { Lexer } from "./lexer.ts"
 import { TorqueSyntaxError } from "./tokens.ts"
 import type { Token } from "./tokens.ts"
-import type { Expr } from "./ast.ts"
+import type { Expr, Stmt } from "./ast.ts"
 
 // torque - my robot language
 
@@ -14,6 +14,56 @@ class Parser {
   constructor(toks: Token[]) {
     this.toks = toks
   }
+
+  parseProgram(): Stmt[] {
+    const stmts: Stmt[] = []
+    while (!this.atEof()) {
+      const s = this.parseStmt()
+      if (s) stmts.push(s)
+    }
+    return stmts
+  }
+
+  // ---- statements ----
+
+  parseBlock(): Stmt[] {
+    this.expectOp("{")
+    const stmts: Stmt[] = []
+    while (!this.checkOp("}") && !this.atEof()) {
+      const s = this.parseStmt()
+      if (s) stmts.push(s)
+    }
+    this.expectOp("}")
+    return stmts
+  }
+
+  terminated(): void {
+    if (this.matchOp(";")) return
+    // otherwise statement boundary is implicit (next token starts a new stmt)
+  }
+
+  parseStmt(): Stmt | null {
+    const pos = this.here()
+    if (this.matchOp(";")) return null
+    if (this.checkKw("let") || this.checkKw("live")) {
+      const isLive = this.checkKw("live")
+      this.advance()
+      const name = this.expectIdentWord()
+      let typeName: string | undefined
+      if (this.matchOp(":")) typeName = this.expectTypeWord()
+      this.expectOp("=")
+      const init = this.parseExpr()
+      this.terminated()
+      return { kind: "let", name, isLive, typeName, init, pos }
+    }
+
+    // Expression or assignment.
+    const expr = this.parseExpr()
+    this.terminated()
+    return { kind: "exprstmt", expr, pos }
+  }
+
+  // ---- expressions ----
 
   parseExpr(): Expr {
     return this.parseOr()
@@ -186,12 +236,30 @@ class Parser {
   peek(o = 0): Token { return this.toks[Math.min(this.p + o, this.toks.length - 1)] }
   advance(): Token { return this.toks[this.p++] }
   atEof(): boolean { return this.peek().tt === "eof" }
+  checkKw(w: string): boolean { const t = this.peek(); return t.tt === "kw" && t.text === w }
+  matchKw(w: string): boolean { if (this.checkKw(w)) { this.p++; return true } return false }
   checkOp(o: string): boolean { const t = this.peek(); return t.tt === "op" && t.text === o }
   checkOps(ops: Set<string>): boolean { const t = this.peek(); return t.tt === "op" && ops.has(t.text) }
   matchOp(o: string): boolean { if (this.checkOp(o)) { this.p++; return true } return false }
   expectOp(o: string): Token {
     if (!this.checkOp(o)) this.err(`expected '${o}', got '${this.peek().text}'`)
     return this.advance()
+  }
+  expectKw(w: string): Token {
+    if (!this.checkKw(w)) this.err(`expected '${w}', got '${this.peek().text}'`)
+    return this.advance()
+  }
+  expectIdentWord(): string {
+    const t = this.peek()
+    if (t.tt !== "ident") this.err(`expected identifier, got '${t.text}'`)
+    this.advance()
+    return t.text
+  }
+  expectTypeWord(): string {
+    const t = this.peek()
+    if (t.tt !== "ident") this.err(`expected type name, got '${t.text}'`)
+    this.advance()
+    return t.text
   }
   expectIdentOrUnitWord(): string {
     const t = this.peek()
@@ -225,8 +293,17 @@ try {
   throw e
 }
 
-const parser = new Parser(tokens)
-while (!parser.atEof()) {
-  const e = parser.parseExpr()
-  console.log(JSON.stringify(e))
+let stmts: Stmt[] = []
+try {
+  stmts = new Parser(tokens).parseProgram()
+} catch (e) {
+  if (e instanceof TorqueSyntaxError) {
+    const lines = src.split("\n")
+    console.log(`${file}:${e.line}:${e.col}: ${e.message}`)
+    console.log("    " + lines[e.line - 1])
+    console.log("    " + " ".repeat(e.col - 1) + "^")
+    process.exit(1)
+  }
+  throw e
 }
+console.log(JSON.stringify(stmts, null, 2))

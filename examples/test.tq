@@ -1,20 +1,5 @@
-// testing the parser
-42
--(12mm)
-"hello"
-true
-nil
-1 + 2 * 3
-1 + 1 == 2
-3 >= 2
-true && false || true
-print("hi", 1 + 2)
-foo()
-xs[0]
-a.b.c
-(1500mm).to(m)
-print([1, 2, 3,])
-{speed: 2}
-{a: 1, b: 2}
-publish(/joint_state, 1)
-print((0.5).to(%))
+// my first torque program
+let a = 120mm
+let b: Length = 30cm
+live speed = 1.5;
+print("sum is", a + b)
