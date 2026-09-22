@@ -58,6 +58,7 @@ class Parser {
       this.terminated()
       return { kind: "let", name, isLive, typeName, init, pos }
     }
+    if (this.checkKw("if")) return this.parseIf()
 
     // Expression or assignment.
     const expr = this.parseExpr()
@@ -70,6 +71,22 @@ class Parser {
     }
     this.terminated()
     return { kind: "exprstmt", expr, pos }
+  }
+
+  parseIf(): Stmt {
+    const pos = this.here()
+    this.expectKw("if")
+    const cond = this.parseExpr()
+    const then = this.parseBlock()
+    if (this.matchKw("else")) {
+      if (this.checkKw("if")) {
+        const nested = this.parseIf()
+        return { kind: "if", cond, then, else: [nested], pos }
+      }
+      const els = this.parseBlock()
+      return { kind: "if", cond, then, else: els, pos }
+    }
+    return { kind: "if", cond, then, pos }
   }
 
   // ---- expressions ----

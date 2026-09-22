@@ -5,3 +5,10 @@ live speed = 1.5;
 print("sum is", a + b)
 a = 5mm
 a += 1mm
+if a > b {
+  print("a")
+} else if a == b {
+  print("same")
+} else {
+  print("b")
+}
