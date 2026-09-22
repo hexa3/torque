@@ -73,6 +73,15 @@ class Parser {
       const body = this.parseBlock()
       return { kind: "for", varName, iter, body, pos }
     }
+    if (this.checkKw("return")) {
+      this.advance()
+      if (this.checkOp("}") || this.matchOp(";")) return { kind: "return", pos }
+      const value = this.parseExpr()
+      this.terminated()
+      return { kind: "return", value, pos }
+    }
+    if (this.matchKw("break")) { this.terminated(); return { kind: "break", pos } }
+    if (this.matchKw("continue")) { this.terminated(); return { kind: "continue", pos } }
 
     // Expression or assignment.
     const expr = this.parseExpr()
