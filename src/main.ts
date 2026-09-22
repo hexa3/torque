@@ -59,6 +59,20 @@ class Parser {
       return { kind: "let", name, isLive, typeName, init, pos }
     }
     if (this.checkKw("if")) return this.parseIf()
+    if (this.checkKw("while")) {
+      this.advance()
+      const cond = this.parseExpr()
+      const body = this.parseBlock()
+      return { kind: "while", cond, body, pos }
+    }
+    if (this.checkKw("for")) {
+      this.advance()
+      const varName = this.expectIdentWord()
+      this.expectKw("in")
+      const iter = this.parseExpr()
+      const body = this.parseBlock()
+      return { kind: "for", varName, iter, body, pos }
+    }
 
     // Expression or assignment.
     const expr = this.parseExpr()
