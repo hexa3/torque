@@ -72,3 +72,18 @@ export interface ReturnStmt  { pos: Pos; kind: "return"; value?: Expr }
 export interface BreakStmt  { pos: Pos; kind: "break" }
 export interface ContinueStmt  { pos: Pos; kind: "continue" }
 export interface ExprStmt  { pos: Pos; kind: "exprstmt"; expr: Expr }
+
+export interface Param { name: string; typeName: string; pos: Pos }
+
+export interface FnDecl { pos: Pos;
+  kind: "fn"
+  name: string
+  params: Param[]
+  retTypeName?: string
+  body: Stmt[]
+}
+
+export interface Program {
+  fns: Map<string, FnDecl>
+  stmts: Stmt[]           // top-level let/live/expr statements
+}

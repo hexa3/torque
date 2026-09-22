@@ -2,7 +2,7 @@ import fs from "node:fs"
 import { Lexer } from "./lexer.ts"
 import { TorqueSyntaxError } from "./tokens.ts"
 import type { Token } from "./tokens.ts"
-import type { Expr, Stmt } from "./ast.ts"
+import type { Expr, Stmt, Param, FnDecl, Program } from "./ast.ts"
 
 // torque - my robot language
 
@@ -17,13 +17,39 @@ class Parser {
     this.toks = toks
   }
 
-  parseProgram(): Stmt[] {
-    const stmts: Stmt[] = []
+  parseProgram(): Program {
+    const prog: Program = { fns: new Map(), stmts: [] }
     while (!this.atEof()) {
+      if (this.checkKw("fn")) {
+        const fn = this.parseFn()
+        prog.fns.set(fn.name, fn)
+        continue
+      }
       const s = this.parseStmt()
-      if (s) stmts.push(s)
+      if (s) prog.stmts.push(s)
     }
-    return stmts
+    return prog
+  }
+
+  parseFn(): FnDecl {
+    const pos = this.here()
+    this.expectKw("fn")
+    const name = this.expectIdentWord()
+    this.expectOp("(")
+    const params: Param[] = []
+    if (!this.checkOp(")")) {
+      do {
+        const pn = this.expectIdentWord()
+        this.expectOp(":")
+        const tn = this.expectTypeWord()
+        params.push({ name: pn, typeName: tn, pos: this.here() })
+      } while (this.matchOp(","))
+    }
+    this.expectOp(")")
+    let retTypeName: string | undefined
+    if (this.matchOp("->")) retTypeName = this.expectTypeWord()
+    const body = this.parseBlock()
+    return { kind: "fn", name, params, retTypeName, body, pos }
   }
 
   // ---- statements ----
@@ -348,9 +374,9 @@ try {
   throw e
 }
 
-let stmts: Stmt[] = []
+let program: Program
 try {
-  stmts = new Parser(tokens).parseProgram()
+  program = new Parser(tokens).parseProgram()
 } catch (e) {
   if (e instanceof TorqueSyntaxError) {
     const lines = src.split("\n")
@@ -361,4 +387,4 @@ try {
   }
   throw e
 }
-console.log(JSON.stringify(stmts, null, 2))
+console.log(JSON.stringify(program, (_, v) => v instanceof Map ? Object.fromEntries(v) : v, 2))

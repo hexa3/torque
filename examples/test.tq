@@ -16,3 +16,7 @@ let i = 0
 while i < 3 { i += 1 }
 for x in [1, 2, 3] { print(x) }
 while true { break }
+
+fn add(x: Length, y: Length) -> Length {
+  return x + y
+}
