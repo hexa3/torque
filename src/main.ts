@@ -21,14 +21,18 @@ class Parser {
     const prog: Program = { fns: new Map(), stmts: [] }
     while (!this.atEof()) {
       if (this.checkKw("fn")) {
-        const fn = this.parseFn()
-        prog.fns.set(fn.name, fn)
+        this.declareFn(prog, this.parseFn())
         continue
       }
       const s = this.parseStmt()
       if (s) prog.stmts.push(s)
     }
     return prog
+  }
+
+  declareFn(prog: Program, fn: FnDecl) {
+    if (prog.fns.has(fn.name)) this.err(`duplicate function '${fn.name}'`, fn.pos)
+    prog.fns.set(fn.name, fn)
   }
 
   parseFn(): FnDecl {
@@ -343,8 +347,8 @@ class Parser {
     this.advance()
     return t.text
   }
-  err(msg: string): never {
-    const t = this.peek()
+  err(msg: string, at?: { line: number; col: number }): never {
+    const t = at ? { line: at.line, col: at.col } : this.peek()
     throw new TorqueSyntaxError(msg, t.line, t.col)
   }
 }
