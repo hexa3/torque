@@ -26,3 +26,6 @@ loop blink @ 50hz, deadline: 2ms {
 }
 
 topic /joint_state: Vec3 @ 25hz
+on /joint_state -> js {
+  print(js.x)
+}

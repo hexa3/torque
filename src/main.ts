@@ -2,7 +2,7 @@ import fs from "node:fs"
 import { Lexer } from "./lexer.ts"
 import { TorqueSyntaxError } from "./tokens.ts"
 import type { Token } from "./tokens.ts"
-import type { Expr, Stmt, Param, FnDecl, LoopDecl, TopicDecl, Program } from "./ast.ts"
+import type { Expr, Stmt, Param, FnDecl, LoopDecl, TopicDecl, OnDecl, Program } from "./ast.ts"
 
 // torque - my robot language
 
@@ -18,7 +18,7 @@ class Parser {
   }
 
   parseProgram(): Program {
-    const prog: Program = { fns: new Map(), loops: [], topics: [], stmts: [] }
+    const prog: Program = { fns: new Map(), loops: [], topics: [], ons: [], stmts: [] }
     while (!this.atEof()) {
       if (this.checkKw("fn")) {
         this.declareFn(prog, this.parseFn())
@@ -26,6 +26,7 @@ class Parser {
       }
       if (this.checkKw("loop")) { prog.loops.push(this.parseLoop()); continue }
       if (this.checkKw("topic")) { prog.topics.push(this.parseTopic()); continue }
+      if (this.checkKw("on")) { prog.ons.push(this.parseOn()); continue }
       const s = this.parseStmt()
       if (s) prog.stmts.push(s)
     }
@@ -90,6 +91,18 @@ class Parser {
       rateHz = n.value ?? 0
     }
     return { kind: "topicdecl", path: t.path!, typeName, rateHz, pos }
+  }
+
+  parseOn(): OnDecl {
+    const pos = this.here()
+    this.expectKw("on")
+    const t = this.peek()
+    if (t.tt !== "topic") this.err("expected topic path like /name")
+    this.advance()
+    this.expectOp("->")
+    const varName = this.expectIdentWord()
+    const body = this.parseBlock()
+    return { kind: "ondecl", path: t.path!, varName, body, pos }
   }
 
   // ---- statements ----

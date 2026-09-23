@@ -98,9 +98,17 @@ export interface TopicDecl { pos: Pos;
   rateHz?: number
 }
 
+export interface OnDecl { pos: Pos;
+  kind: "ondecl"
+  path: string
+  varName: string
+  body: Stmt[]
+}
+
 export interface Program {
   fns: Map<string, FnDecl>
   loops: LoopDecl[]
   topics: TopicDecl[]
+  ons: OnDecl[]
   stmts: Stmt[]           // top-level let/live/expr statements
 }
