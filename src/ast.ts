@@ -91,8 +91,16 @@ export interface LoopDecl { pos: Pos;
   body: Stmt[]
 }
 
+export interface TopicDecl { pos: Pos;
+  kind: "topicdecl"
+  path: string            // without leading slash
+  typeName: string
+  rateHz?: number
+}
+
 export interface Program {
   fns: Map<string, FnDecl>
   loops: LoopDecl[]
+  topics: TopicDecl[]
   stmts: Stmt[]           // top-level let/live/expr statements
 }

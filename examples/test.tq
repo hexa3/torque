@@ -24,3 +24,5 @@ fn add(x: Length, y: Length) -> Length {
 loop blink @ 50hz, deadline: 2ms {
   print(tick)
 }
+
+topic /joint_state: Vec3 @ 25hz
