@@ -2,7 +2,7 @@ import fs from "node:fs"
 import { Lexer } from "./lexer.ts"
 import { TorqueSyntaxError } from "./tokens.ts"
 import type { Token } from "./tokens.ts"
-import type { Expr, Stmt, Param, FnDecl, Program } from "./ast.ts"
+import type { Expr, Stmt, Param, FnDecl, LoopDecl, Program } from "./ast.ts"
 
 // torque - my robot language
 
@@ -18,12 +18,13 @@ class Parser {
   }
 
   parseProgram(): Program {
-    const prog: Program = { fns: new Map(), stmts: [] }
+    const prog: Program = { fns: new Map(), loops: [], stmts: [] }
     while (!this.atEof()) {
       if (this.checkKw("fn")) {
         this.declareFn(prog, this.parseFn())
         continue
       }
+      if (this.checkKw("loop")) { prog.loops.push(this.parseLoop()); continue }
       const s = this.parseStmt()
       if (s) prog.stmts.push(s)
     }
@@ -54,6 +55,22 @@ class Parser {
     if (this.matchOp("->")) retTypeName = this.expectTypeWord()
     const body = this.parseBlock()
     return { kind: "fn", name, params, retTypeName, body, pos }
+  }
+
+  parseLoop(): LoopDecl {
+    const pos = this.here()
+    this.expectKw("loop")
+    const name = this.expectIdentWord()
+    this.expectOp("@")
+    const freqExpr = this.parseExpr()
+    let deadlineExpr: Expr | undefined
+    if (this.matchOp(",")) {
+      this.expectIdentIs("deadline")
+      this.expectOp(":")
+      deadlineExpr = this.parseExpr()
+    }
+    const body = this.parseBlock()
+    return { kind: "loopdecl", name, freqExpr, deadlineExpr, body, pos }
   }
 
   // ---- statements ----
@@ -327,6 +344,13 @@ class Parser {
   expectKw(w: string): Token {
     if (!this.checkKw(w)) this.err(`expected '${w}', got '${this.peek().text}'`)
     return this.advance()
+  }
+  expectIdentIs(word: string): void {
+    const t = this.peek()
+    if (!(t.tt === "ident" || t.tt === "kw") || t.text !== word) {
+      this.err(`expected '${word}', got '${t.text}'`)
+    }
+    this.advance()
   }
   expectIdentWord(): string {
     const t = this.peek()

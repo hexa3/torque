@@ -83,7 +83,16 @@ export interface FnDecl { pos: Pos;
   body: Stmt[]
 }
 
+export interface LoopDecl { pos: Pos;
+  kind: "loopdecl"
+  name: string
+  freqExpr: Expr          // e.g. 50hz
+  deadlineExpr?: Expr     // e.g. 2ms
+  body: Stmt[]
+}
+
 export interface Program {
   fns: Map<string, FnDecl>
+  loops: LoopDecl[]
   stmts: Stmt[]           // top-level let/live/expr statements
 }

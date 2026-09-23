@@ -20,3 +20,7 @@ while true { break }
 fn add(x: Length, y: Length) -> Length {
   return x + y
 }
+
+loop blink @ 50hz, deadline: 2ms {
+  print(tick)
+}
