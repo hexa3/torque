@@ -81,6 +81,7 @@ export interface FnDecl { pos: Pos;
   params: Param[]
   retTypeName?: string
   body: Stmt[]
+  toolDesc?: string       // from #[tool("...")]
 }
 
 export interface LoopDecl { pos: Pos;

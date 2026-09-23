@@ -20,6 +20,14 @@ class Parser {
   parseProgram(): Program {
     const prog: Program = { fns: new Map(), loops: [], topics: [], ons: [], stmts: [] }
     while (!this.atEof()) {
+      if (this.peek().tt === "anno") {
+        this.advance()
+        const desc = this.parseAnnotationTail()
+        const fn = this.parseFn()
+        fn.toolDesc = desc
+        this.declareFn(prog, fn)
+        continue
+      }
       if (this.checkKw("fn")) {
         this.declareFn(prog, this.parseFn())
         continue
@@ -36,6 +44,20 @@ class Parser {
   declareFn(prog: Program, fn: FnDecl) {
     if (prog.fns.has(fn.name)) this.err(`duplicate function '${fn.name}'`, fn.pos)
     prog.fns.set(fn.name, fn)
+  }
+
+  // After consuming `#[`: expect tool("...") then ]
+  parseAnnotationTail(): string {
+    const name = this.expectIdent("annotation name")
+    if (!name) this.err("expected annotation name after '#['")
+    this.expectOp("(")
+    const t = this.peek()
+    if (t.tt !== "str") this.err("expected string argument in annotation")
+    this.advance()
+    this.expectOp(")")
+    this.expectOp("]")
+    if (name !== "tool") this.err(`unknown annotation '#[${name}]' (only 'tool' is supported)`)
+    return t.str ?? ""
   }
 
   parseFn(): FnDecl {
@@ -376,6 +398,12 @@ class Parser {
   expectKw(w: string): Token {
     if (!this.checkKw(w)) this.err(`expected '${w}', got '${this.peek().text}'`)
     return this.advance()
+  }
+  expectIdent(word: string): string | null {
+    const t = this.peek()
+    if (t.tt !== "ident" && !(t.tt === "kw")) this.err(`expected ${word}`)
+    this.advance()
+    return t.text
   }
   expectIdentIs(word: string): void {
     const t = this.peek()
