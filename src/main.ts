@@ -3,9 +3,115 @@ import { Lexer } from "./lexer.ts"
 import { TorqueSyntaxError } from "./tokens.ts"
 import type { Token } from "./tokens.ts"
 import { Parser } from "./parser.ts"
-import type { Program } from "./ast.ts"
+import type { Program, Stmt, Expr } from "./ast.ts"
 
 // torque - my robot language
+
+// ---- interpreter ----
+
+type TorqueValue = any
+
+class Env {
+  vars = new Map<string, TorqueValue>()
+  parent: Env | null
+  constructor(parent: Env | null) { this.parent = parent }
+
+  lookup(name: string): Env | null {
+    let e: Env | null = this
+    while (e !== null) {
+      if (e.vars.has(name)) return e
+      e = e.parent
+    }
+    return null
+  }
+  get(name: string): TorqueValue {
+    const e = this.lookup(name)
+    if (e === null) throw new Error(`runtime error: undefined variable '${name}'`)
+    return e.vars.get(name)!
+  }
+  has(name: string): boolean {
+    return this.lookup(name) !== null
+  }
+  setExisting(name: string, v: TorqueValue): boolean {
+    const e = this.lookup(name)
+    if (e === null) return false
+    e.vars.set(name, v)
+    return true
+  }
+  define(name: string, v: TorqueValue) {
+    this.vars.set(name, v)
+  }
+}
+
+class Interpreter {
+  globals = new Env(null)
+  program: Program
+
+  constructor(program: Program) {
+    this.program = program
+  }
+
+  // ---- program execution ----
+
+  async execTopLevel() {
+    await this.execStmts(this.program.stmts, this.globals)
+  }
+
+  // ---- statements ----
+
+  async execStmts(stmts: Stmt[], env: Env): Promise<void> {
+    for (const s of stmts) {
+      await this.execStmt(s, env)
+    }
+  }
+
+  async execStmt(s: Stmt, env: Env): Promise<void> {
+    switch (s.kind) {
+      case "let": {
+        const v = await this.evalExpr(s.init, env)
+        env.define(s.name, v)
+        return
+      }
+      case "exprstmt":
+        await this.evalExpr(s.expr, env)
+        return
+    }
+  }
+
+  // ---- expressions ----
+
+  async evalExpr(e: Expr, env: Env): Promise<TorqueValue> {
+    switch (e.kind) {
+      case "num": return e.value
+      case "str": return e.value
+      case "bool": return e.value
+      case "nil": return null
+      case "ident": return env.get(e.name)
+      case "call": return this.evalCall(e, env)
+    }
+    throw new Error(`cant evaluate ${e.kind} yet`)
+  }
+
+  async evalCall(e: Extract<Expr, { kind: "call" }>, env: Env): Promise<TorqueValue> {
+    const args: TorqueValue[] = []
+    for (const a of e.args) args.push(await this.evalExpr(a, env))
+    // TODO: proper builtins
+    if (e.callee.kind === "ident" && e.callee.name === "print") {
+      console.log(args.map(a => formatVal(a)).join(" "))
+      return null
+    }
+    throw new Error("unknown function")
+  }
+}
+
+// ---------- helpers ----------
+
+function formatVal(v: TorqueValue): string {
+  if (v === null || v === undefined) return "nil"
+  return String(v)
+}
+
+// ---- end interpreter ----
 
 const file = process.argv[2]
 const src = fs.readFileSync(file, "utf8")
@@ -37,4 +143,7 @@ try {
   }
   throw e
 }
-console.log(JSON.stringify(program, (_, v) => v instanceof Map ? Object.fromEntries(v) : v, 2))
+// console.log(JSON.stringify(program, (_, v) => v instanceof Map ? Object.fromEntries(v) : v, 2))
+
+const interp = new Interpreter(program)
+await interp.execTopLevel()

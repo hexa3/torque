@@ -1,36 +1,4 @@
 // my first torque program
-let a = 120mm
-let b: Length = 30cm
-live speed = 1.5;
-print("sum is", a + b)
-a = 5mm
-a += 1mm
-if a > b {
-  print("a")
-} else if a == b {
-  print("same")
-} else {
-  print("b")
-}
-let i = 0
-while i < 3 { i += 1 }
-for x in [1, 2, 3] { print(x) }
-while true { break }
-
-fn add(x: Length, y: Length) -> Length {
-  return x + y
-}
-
-loop blink @ 50hz, deadline: 2ms {
-  print(tick)
-}
-
-topic /joint_state: Vec3 @ 25hz
-on /joint_state -> js {
-  print(js.x)
-}
-
-#[tool("Move the arm")]
-fn move_to(x: Length) -> String {
-  return "ok"
-}
+let a = 120
+let name = "torque"
+print("hello from", name, a)
