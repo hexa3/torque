@@ -11,9 +11,11 @@ const ASSIGN_OPS = new Set(["=", "+=", "-=", "*=", "/="])
 
 export class Parser {
   p = 0
+  srcLines: string[] = []
   toks: Token[]
-  constructor(toks: Token[]) {
+  constructor(toks: Token[], src?: string) {
     this.toks = toks
+    if (src !== undefined) this.srcLines = src.split("\n")
   }
 
   parseProgram(): Program {
@@ -432,7 +434,7 @@ export class Parser {
   }
   err(msg: string, at?: { line: number; col: number }): never {
     const t = at ? { line: at.line, col: at.col } : this.peek()
-    throw new TorqueSyntaxError(msg, t.line, t.col)
+    throw new TorqueSyntaxError(msg, t.line, t.col, this.srcLines[t.line - 1])
   }
 }
 

@@ -26,7 +26,7 @@ try {
 
 let program: Program
 try {
-  program = new Parser(tokens).parseProgram()
+  program = new Parser(tokens, src).parseProgram()
 } catch (e) {
   if (e instanceof TorqueSyntaxError) {
     const lines = src.split("\n")
