@@ -87,9 +87,59 @@ class Interpreter {
       case "bool": return e.value
       case "nil": return null
       case "ident": return env.get(e.name)
+      case "unary": {
+        const v = await this.evalExpr(e.expr, env)
+        if (e.op === "-") {
+          if (typeof v === "number") return -v
+          throw new Error("type error: unary minus needs a numeric value")
+        }
+        return !v
+      }
+      case "binary": return this.evalBinary(e, env)
       case "call": return this.evalCall(e, env)
     }
     throw new Error(`cant evaluate ${e.kind} yet`)
+  }
+
+  async evalBinary(e: Extract<Expr, { kind: "binary" }>, env: Env): Promise<TorqueValue> {
+    const op = e.op
+    const l = await this.evalExpr(e.l, env)
+    const r = await this.evalExpr(e.r, env)
+
+    switch (op) {
+      case "+":
+        if (typeof l === "number" && typeof r === "number") return l + r
+        if (typeof l === "string") return l + formatVal(r)
+        if (typeof r === "string") return formatVal(l) + r
+        throw new Error(`type error: cannot add ${typeNameOf(l)} and ${typeNameOf(r)}`)
+      case "-":
+        if (typeof l === "number" && typeof r === "number") return l - r
+        throw new Error(`type error: cannot subtract ${typeNameOf(r)} from ${typeNameOf(l)}`)
+      case "*":
+        if (typeof l === "number" && typeof r === "number") return l * r
+        throw new Error(`type error: cannot multiply ${typeNameOf(l)} and ${typeNameOf(r)}`)
+      case "/":
+        if (typeof l === "number" && typeof r === "number") return l / r
+        throw new Error(`type error: cannot divide ${typeNameOf(l)} by ${typeNameOf(r)}`)
+      case "%":
+        if (typeof l === "number" && typeof r === "number") return l % r
+        throw new Error(`type error: modulo needs plain numbers`)
+      case "==":
+        return l === r
+      case "!=":
+        return l !== r
+      case "<": case ">": case "<=": case ">=":
+        if (typeof l === "number" && typeof r === "number") {
+          switch (op) {
+            case "<": return l < r
+            case ">": return l > r
+            case "<=": return l <= r
+            case ">=": return l >= r
+          }
+        }
+        throw new Error(`type error: cannot compare ${typeNameOf(l)} with ${typeNameOf(r)}`)
+    }
+    throw new Error(`internal: unknown operator ${op}`)
   }
 
   async evalCall(e: Extract<Expr, { kind: "call" }>, env: Env): Promise<TorqueValue> {
@@ -109,6 +159,16 @@ class Interpreter {
 function formatVal(v: TorqueValue): string {
   if (v === null || v === undefined) return "nil"
   return String(v)
+}
+
+function typeNameOf(v: TorqueValue): string {
+  if (typeof v === "number") return "number"
+  if (typeof v === "boolean") return "Bool"
+  if (typeof v === "string") return "String"
+  if (v === null || v === undefined) return "nil"
+  if (Array.isArray(v)) return "array"
+  if (v instanceof Map) return "map"
+  return typeof v
 }
 
 // ---- end interpreter ----

@@ -2,3 +2,6 @@
 let a = 120
 let name = "torque"
 print("hello from", name, a)
+print("1 + 2 * 3 =", 1 + 2 * 3)
+print(10 / 4, -a, a > 100, 7 % 3)
+print("a is " + a)
