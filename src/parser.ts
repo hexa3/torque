@@ -280,8 +280,8 @@ export class Parser {
 
   parseUnary(): Expr {
     if (this.checkOp("-") || this.checkOp("!")) {
-      const tmp = this.advance()
-      return { kind: "unary", op: tmp.text as "-" | "!", expr: this.parseUnary(), pos: this.here() }
+      const op = this.advance()
+      return { kind: "unary", op: op.text as "-" | "!", expr: this.parseUnary(), pos: this.here() }
     }
     return this.parsePostfix()
   }
@@ -292,16 +292,16 @@ export class Parser {
       if (this.checkOp("(")) {
         const pos = this.here()
         this.advance()
-        const arr2: Expr[] = []
+        const args: Expr[] = []
         if (!this.checkOp(")")) {
           for (;;) {
-            arr2.push(this.parseExpr())
+            args.push(this.parseExpr())
             if (!this.matchOp(",")) break
             if (this.checkOp(")")) break // trailing comma
           }
         }
         this.expectOp(")")
-        e = { kind: "call", callee: e, args: arr2, pos }
+        e = { kind: "call", callee: e, args, pos }
         continue
       }
       if (this.checkOp("[")) {
@@ -353,16 +353,16 @@ export class Parser {
     }
     if (t.tt === "op" && t.text === "[") {
       this.advance()
-      const x2: Expr[] = []
+      const items: Expr[] = []
       if (!this.checkOp("]")) {
         for (;;) {
-          x2.push(this.parseExpr())
+          items.push(this.parseExpr())
           if (!this.matchOp(",")) break
           if (this.checkOp("]")) break // trailing comma
         }
       }
       this.expectOp("]")
-      return { kind: "arraylit", items: x2, pos }
+      return { kind: "arraylit", items, pos }
     }
     if (t.tt === "op" && t.text === "{") {
       this.advance()
