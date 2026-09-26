@@ -3,7 +3,7 @@ import { Lexer } from "./lexer.ts"
 import { TorqueSyntaxError } from "./tokens.ts"
 import type { Token } from "./tokens.ts"
 import { Parser } from "./parser.ts"
-import type { Program, Stmt, Expr } from "./ast.ts"
+import type { Program, Stmt, Expr, FnDecl } from "./ast.ts"
 
 // torque - my robot language
 
@@ -13,6 +13,10 @@ type TorqueValue = any
 
 class BreakSignal { }
 class ContinueSignal { }
+class ReturnSignal {
+  value: TorqueValue
+  constructor(value: TorqueValue) { this.value = value }
+}
 
 class Env {
   vars = new Map<string, TorqueValue>()
@@ -48,16 +52,44 @@ class Env {
 
 class Interpreter {
   globals = new Env(null)
+  fns: Map<string, FnDecl>
   program: Program
 
   constructor(program: Program) {
     this.program = program
+    this.fns = program.fns
   }
 
   // ---- program execution ----
 
   async execTopLevel() {
     await this.execStmts(this.program.stmts, this.globals)
+  }
+
+  async callMain() {
+    const main = this.fns.get("main")
+    if (!main) return
+    await this.callFn(main, [])
+  }
+
+  async callFn(decl: FnDecl, args: TorqueValue[]): Promise<TorqueValue> {
+    if (args.length !== decl.params.length) {
+      throw new Error(`runtime error: function '${decl.name}' expects ${decl.params.length} args, got ${args.length}`)
+    }
+    const env = new Env(this.globals)
+    for (let i = 0; i < args.length; i++) {
+      const p = decl.params[i]
+      env.define(p.name, args[i])
+    }
+    try {
+      await this.execStmts(decl.body, env)
+    } catch (e) {
+      if (e instanceof ReturnSignal) {
+        return e.value ?? null
+      }
+      throw e
+    }
+    return null
   }
 
   // ---- statements ----
@@ -128,6 +160,8 @@ class Interpreter {
         }
         return
       }
+      case "return":
+        throw new ReturnSignal(s.value ? await this.evalExpr(s.value, env) : null)
       case "break":
         throw new BreakSignal()
       case "continue":
@@ -208,6 +242,13 @@ class Interpreter {
   }
 
   async evalCall(e: Extract<Expr, { kind: "call" }>, env: Env): Promise<TorqueValue> {
+    // Direct call by name: user functions are checked before env values.
+    if (e.callee.kind === "ident" && this.fns.has(e.callee.name)) {
+      const args0: TorqueValue[] = []
+      for (const a of e.args) args0.push(await this.evalExpr(a, env))
+      return this.callFn(this.fns.get(e.callee.name)!, args0)
+    }
+
     const args: TorqueValue[] = []
     for (const a of e.args) args.push(await this.evalExpr(a, env))
     // TODO: proper builtins
@@ -306,3 +347,4 @@ try {
 
 const interp = new Interpreter(program)
 await interp.execTopLevel()
+await interp.callMain()

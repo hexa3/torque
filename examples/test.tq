@@ -24,3 +24,12 @@ for x in [1, 2, 3, 4, 5] {
   total += x
 }
 print("total", total, [1, 2, 3])
+
+fn fib(n: int) -> int {
+  if n < 2 { return n }
+  return fib(n - 1) + fib(n - 2)
+}
+
+fn main() {
+  print("fib(10) =", fib(10))
+}
