@@ -87,6 +87,21 @@ class Interpreter {
         }
         throw new Error("runtime error: invalid assignment target")
       }
+      case "if": {
+        const c = await this.evalExpr(s.cond, env)
+        if (truthy(c)) {
+          await this.execStmts(s.then, new Env(env))
+        } else if (s.else) {
+          await this.execStmts(s.else, new Env(env))
+        }
+        return
+      }
+      case "while": {
+        while (truthy(await this.evalExpr(s.cond, env))) {
+          await this.execStmts(s.body, new Env(env))
+        }
+        return
+      }
       case "exprstmt":
         await this.evalExpr(s.expr, env)
         return
@@ -108,7 +123,7 @@ class Interpreter {
           if (typeof v === "number") return -v
           throw new Error("type error: unary minus needs a numeric value")
         }
-        return !v
+        return !truthy(v)
       }
       case "binary": return this.evalBinary(e, env)
       case "call": return this.evalCall(e, env)
@@ -174,6 +189,12 @@ class Interpreter {
 function formatVal(v: TorqueValue): string {
   if (v === null || v === undefined) return "nil"
   return String(v)
+}
+
+function truthy(v: TorqueValue): boolean {
+  if (typeof v === "boolean") return v
+  if (typeof v === "number") return v !== 0
+  return v !== null && v !== undefined
 }
 
 function typeNameOf(v: TorqueValue): string {

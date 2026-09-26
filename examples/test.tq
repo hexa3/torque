@@ -8,3 +8,13 @@ print("a is " + a)
 a = a + 1
 a += 10
 print("a now", a)
+if a > 100 {
+  print("big")
+} else {
+  print("small")
+}
+let n = 0
+while n < 3 {
+  n += 1
+}
+print("n =", n)
