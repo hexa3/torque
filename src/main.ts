@@ -11,6 +11,9 @@ import type { Program, Stmt, Expr } from "./ast.ts"
 
 type TorqueValue = any
 
+class BreakSignal { }
+class ContinueSignal { }
+
 class Env {
   vars = new Map<string, TorqueValue>()
   parent: Env | null
@@ -98,10 +101,37 @@ class Interpreter {
       }
       case "while": {
         while (truthy(await this.evalExpr(s.cond, env))) {
-          await this.execStmts(s.body, new Env(env))
+          try {
+            await this.execStmts(s.body, new Env(env))
+          } catch (e) {
+            if (e instanceof BreakSignal) break
+            if (!(e instanceof ContinueSignal)) throw e
+          }
         }
         return
       }
+      case "for": {
+        const it = await this.evalExpr(s.iter, env)
+        if (!Array.isArray(it)) {
+          throw new Error(`type error: for-in needs an array, got ${typeNameOf(it)}`)
+        }
+        const items = it
+        for (const item of items) {
+          const bodyEnv = new Env(env)
+          bodyEnv.define(s.varName, item)
+          try {
+            await this.execStmts(s.body, bodyEnv)
+          } catch (e) {
+            if (e instanceof BreakSignal) break
+            if (!(e instanceof ContinueSignal)) throw e
+          }
+        }
+        return
+      }
+      case "break":
+        throw new BreakSignal()
+      case "continue":
+        throw new ContinueSignal()
       case "exprstmt":
         await this.evalExpr(s.expr, env)
         return
@@ -126,6 +156,11 @@ class Interpreter {
         return !truthy(v)
       }
       case "binary": return this.evalBinary(e, env)
+      case "arraylit": {
+        const items: TorqueValue[] = []
+        for (const it of e.items) items.push(await this.evalExpr(it, env))
+        return items
+      }
       case "call": return this.evalCall(e, env)
     }
     throw new Error(`cant evaluate ${e.kind} yet`)
@@ -188,6 +223,7 @@ class Interpreter {
 
 function formatVal(v: TorqueValue): string {
   if (v === null || v === undefined) return "nil"
+  if (Array.isArray(v)) return "[" + v.map(formatVal).join(", ") + "]"
   return String(v)
 }
 

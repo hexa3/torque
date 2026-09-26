@@ -18,3 +18,9 @@ while n < 3 {
   n += 1
 }
 print("n =", n)
+let total = 0
+for x in [1, 2, 3, 4, 5] {
+  if x == 4 { break }
+  total += x
+}
+print("total", total, [1, 2, 3])
