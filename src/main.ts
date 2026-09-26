@@ -72,6 +72,21 @@ class Interpreter {
         env.define(s.name, v)
         return
       }
+      case "assign": {
+        let v = await this.evalExpr(s.value, env)
+        const t = s.target
+        if (t.kind === "ident") {
+          if (s.op !== "=") {
+            const cur = env.get(t.name)
+            v = applyCompound(s.op, cur, v)
+          }
+          if (!env.setExisting(t.name, v)) {
+            throw new Error(`runtime error: assignment to undeclared variable '${t.name}'`)
+          }
+          return
+        }
+        throw new Error("runtime error: invalid assignment target")
+      }
       case "exprstmt":
         await this.evalExpr(s.expr, env)
         return
@@ -169,6 +184,33 @@ function typeNameOf(v: TorqueValue): string {
   if (Array.isArray(v)) return "array"
   if (v instanceof Map) return "map"
   return typeof v
+}
+
+function applyCompound(op: string, cur: TorqueValue, v: TorqueValue): TorqueValue {
+  switch (op) {
+    case "+=": return compoundBinary("+", cur, v)
+    case "-=": return compoundBinary("-", cur, v)
+    case "*=": return compoundBinary("*", cur, v)
+    case "/=": return compoundBinary("/", cur, v)
+  }
+  throw new Error(`internal: bad compound op ${op}`)
+}
+
+function compoundBinary(op: string, l: TorqueValue, r: TorqueValue): TorqueValue {
+  if (op === "+") {
+    if (typeof l === "number" && typeof r === "number") return l + r
+    if (typeof l === "string") return l + formatVal(r)
+  }
+  if (op === "-") {
+    if (typeof l === "number" && typeof r === "number") return l - r
+  }
+  if (op === "*") {
+    if (typeof l === "number" && typeof r === "number") return l * r
+  }
+  if (op === "/") {
+    if (typeof l === "number" && typeof r === "number") return l / r
+  }
+  throw new Error(`type error: bad operands for ${op}`)
 }
 
 // ---- end interpreter ----
