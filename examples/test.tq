@@ -33,3 +33,4 @@ fn fib(n: int) -> int {
 fn main() {
   print("fib(10) =", fib(10))
 }
+print(false && nope(), true || nope())

@@ -202,6 +202,14 @@ class Interpreter {
 
   async evalBinary(e: Extract<Expr, { kind: "binary" }>, env: Env): Promise<TorqueValue> {
     const op = e.op
+    if (op === "&&") {
+      const l = await this.evalExpr(e.l, env)
+      return truthy(l) ? truthy(await this.evalExpr(e.r, env)) : false
+    }
+    if (op === "||") {
+      const l = await this.evalExpr(e.l, env)
+      return truthy(l) ? true : truthy(await this.evalExpr(e.r, env))
+    }
     const l = await this.evalExpr(e.l, env)
     const r = await this.evalExpr(e.r, env)
 
