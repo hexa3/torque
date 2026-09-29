@@ -41,3 +41,9 @@ export class TorqueSyntaxError extends Error {
     this.srcLine = srcLine
   }
 }
+
+export function formatError(e: TorqueSyntaxError, filename: string): string {
+  const pad = String(e.line).padStart(4)
+  const caret = " ".repeat(pad.length + 1 + (e.col - 1)) + "^"
+  return `${filename}:${e.line}:${e.col}: ${e.message}\n    ${pad} | ${e.srcLine ?? ""}\n    ${caret}`
+}
