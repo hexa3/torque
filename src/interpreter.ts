@@ -2,6 +2,7 @@
 // suspend main and let the scheduler/bus pump the event loop.
 
 import type { Program, Expr, Stmt, FnDecl } from "./ast.ts"
+import { makeUnitVal } from "./units.ts"
 
 export type TorqueValue = any
 
@@ -191,7 +192,11 @@ export class Interpreter {
 
   async evalExpr(e: Expr, env: Env): Promise<TorqueValue> {
     switch (e.kind) {
-      case "num": return e.value
+      case "num": {
+        if (e.unit === undefined) return e.value
+        if (e.unit === "%") return e.value * 0.01
+        return makeUnitVal(e.value, e.unit)
+      }
       case "str": return e.value
       case "bool": return e.value
       case "nil": return null

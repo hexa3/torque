@@ -39,3 +39,4 @@ xs[1] = 99
 let cfg = {speed: 2, name: "arm"}
 cfg.speed += 1
 print(xs, xs[1], cfg, cfg.name)
+print("length", 120mm, 50%)
