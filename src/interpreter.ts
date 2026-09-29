@@ -2,9 +2,10 @@
 // suspend main and let the scheduler/bus pump the event loop.
 
 import type { Program, Expr, Stmt, FnDecl } from "./ast.ts"
-import { makeUnitVal } from "./units.ts"
-
-export type TorqueValue = any
+import {
+  formatVal, makeUnitVal, isUnitVal,
+} from "./values.ts"
+import type { TorqueValue } from "./values.ts"
 
 export class BreakSignal { }
 export class ContinueSignal { }
@@ -322,15 +323,6 @@ export class Interpreter {
 }
 
 // ---------- helpers ----------
-
-function formatVal(v: TorqueValue): string {
-  if (v === null || v === undefined) return "nil"
-  if (Array.isArray(v)) return "[" + v.map(formatVal).join(", ") + "]"
-  if (v instanceof Map) {
-    return "{" + [...v.entries()].map(([k, val]) => `${k}: ${formatVal(val)}`).join(", ") + "}"
-  }
-  return String(v)
-}
 
 export function truthy(v: TorqueValue): boolean {
   if (typeof v === "boolean") return v

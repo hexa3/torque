@@ -93,3 +93,43 @@ export function makeUnitVal(value: number, unitName: string): UnitVal {
 export function rawUnitVal(canon: number, dims: DimMap): UnitVal {
   return { canon, key: dimsKey(dims), dims }
 }
+
+// Friendly names for common signatures, used in error messages and printing.
+const DIM_NAMES: Array<{ key: string; name: string; unit: string }> = [
+  { key: "L1", name: "Length", unit: "m" },
+  { key: "A1", name: "Angle", unit: "rad" },
+  { key: "T1", name: "Duration", unit: "s" },
+  { key: "M1", name: "Mass", unit: "kg" },
+  { key: "T-1", name: "Frequency", unit: "hz" },
+  { key: "L1T-1", name: "Velocity", unit: "m/s" },
+  { key: "A1T-1", name: "AngularVelocity", unit: "rad/s" },
+  { key: "L1M1T-2", name: "Force", unit: "N" },
+  { key: "L2M1T-2", name: "Torque", unit: "Nm" },
+]
+
+export function describeDims(key: string): string {
+  if (key === "-") return "number"
+  const hit = DIM_NAMES.find(d => d.key === key)
+  if (hit) return hit.name
+  return "quantity<" + key + ">"
+}
+
+export function canonicalUnitName(key: string): string {
+  const hit = DIM_NAMES.find(d => d.key === key)
+  if (hit) return hit.unit
+  return key
+}
+
+export function formatUnitVal(v: UnitVal): string {
+  const num = trimNum(v.canon)
+  if (v.hint && UNITS[v.hint]) return `${trimNum(v.canon / UNITS[v.hint].scale)} ${v.hint}`
+  if (v.key === "-") return String(num)
+  return `${num} ${canonicalUnitName(v.key)}`
+}
+
+export function trimNum(n: number): string {
+  if (!isFinite(n)) return String(n)
+  if (Number.isInteger(n)) return String(n)
+  const r = Math.round(n * 1000) / 1000
+  return String(r)
+}
