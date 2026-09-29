@@ -1,0 +1,372 @@
+// Tree-walking interpreter for Torque. Fully async so that `run_for` can
+// suspend main and let the scheduler/bus pump the event loop.
+
+import type { Program, Expr, Stmt, FnDecl } from "./ast.ts"
+
+export type TorqueValue = any
+
+export class BreakSignal { }
+export class ContinueSignal { }
+export class ReturnSignal {
+  value: TorqueValue
+  constructor(value: TorqueValue) { this.value = value }
+}
+
+export class Env {
+  vars = new Map<string, TorqueValue>()
+  parent: Env | null
+  constructor(parent: Env | null) { this.parent = parent }
+
+  lookup(name: string): Env | null {
+    let e: Env | null = this
+    while (e !== null) {
+      if (e.vars.has(name)) return e
+      e = e.parent
+    }
+    return null
+  }
+  get(name: string): TorqueValue {
+    const e = this.lookup(name)
+    if (e === null) throw new Error(`runtime error: undefined variable '${name}'`)
+    return e.vars.get(name)!
+  }
+  has(name: string): boolean {
+    return this.lookup(name) !== null
+  }
+  setExisting(name: string, v: TorqueValue): boolean {
+    const e = this.lookup(name)
+    if (e === null) return false
+    e.vars.set(name, v)
+    return true
+  }
+  define(name: string, v: TorqueValue) {
+    this.vars.set(name, v)
+  }
+}
+
+export class Interpreter {
+  globals = new Env(null)
+  fns: Map<string, FnDecl>
+  program: Program
+
+  constructor(program: Program) {
+    this.program = program
+    this.fns = program.fns
+  }
+
+  // ---- program execution ----
+
+  async execTopLevel() {
+    await this.execStmts(this.program.stmts, this.globals)
+  }
+
+  async callMain() {
+    const main = this.fns.get("main")
+    if (!main) return
+    await this.callFn(main, [])
+  }
+
+  async callFn(decl: FnDecl, args: TorqueValue[]): Promise<TorqueValue> {
+    if (args.length !== decl.params.length) {
+      throw new Error(`runtime error: function '${decl.name}' expects ${decl.params.length} args, got ${args.length}`)
+    }
+    const env = new Env(this.globals)
+    for (let i = 0; i < args.length; i++) {
+      const p = decl.params[i]
+      env.define(p.name, args[i])
+    }
+    try {
+      await this.execStmts(decl.body, env)
+    } catch (e) {
+      if (e instanceof ReturnSignal) {
+        return e.value ?? null
+      }
+      throw e
+    }
+    return null
+  }
+
+  // ---- statements ----
+
+  async execStmts(stmts: Stmt[], env: Env): Promise<void> {
+    for (const s of stmts) {
+      await this.execStmt(s, env)
+    }
+  }
+
+  async execStmt(s: Stmt, env: Env): Promise<void> {
+    switch (s.kind) {
+      case "let": {
+        const v = await this.evalExpr(s.init, env)
+        env.define(s.name, v)
+        return
+      }
+      case "assign": {
+        let v = await this.evalExpr(s.value, env)
+        const t = s.target
+        if (t.kind === "ident") {
+          if (s.op !== "=") {
+            const cur = env.get(t.name)
+            v = applyCompound(s.op, cur, v)
+          }
+          if (!env.setExisting(t.name, v)) {
+            throw new Error(`runtime error: assignment to undeclared variable '${t.name}'`)
+          }
+          return
+        }
+        if (t.kind === "index") {
+          const obj = await this.evalExpr(t.obj, env)
+          const idxV = await this.evalExpr(t.index, env)
+          const idx = typeof idxV === "number" ? idxV : NaN
+          if (!Array.isArray(obj)) throw new Error("runtime error: index target must be an array")
+          if (!Number.isInteger(idx) || idx < 0 || idx >= obj.length) {
+            throw new Error(`runtime error: index ${idxV} out of bounds [0..${obj.length})`)
+          }
+          if (s.op !== "=") v = applyCompound(s.op, obj[idx], v)
+          obj[idx] = v
+          return
+        }
+        if (t.kind === "member") {
+          const obj = await this.evalExpr(t.obj, env)
+          if (obj instanceof Map) {
+            if (s.op !== "=") v = applyCompound(s.op, obj.get(t.name) ?? null, v)
+            obj.set(t.name, v)
+            return
+          }
+          throw new Error(`runtime error: cannot assign to member '${t.name}' of this value`)
+        }
+        throw new Error("runtime error: invalid assignment target")
+      }
+      case "if": {
+        const c = await this.evalExpr(s.cond, env)
+        if (truthy(c)) {
+          await this.execStmts(s.then, new Env(env))
+        } else if (s.else) {
+          await this.execStmts(s.else, new Env(env))
+        }
+        return
+      }
+      case "while": {
+        while (truthy(await this.evalExpr(s.cond, env))) {
+          try {
+            await this.execStmts(s.body, new Env(env))
+          } catch (e) {
+            if (e instanceof BreakSignal) break
+            if (!(e instanceof ContinueSignal)) throw e
+          }
+        }
+        return
+      }
+      case "for": {
+        const it = await this.evalExpr(s.iter, env)
+        if (!Array.isArray(it)) {
+          throw new Error(`type error: for-in needs an array, got ${typeNameOf(it)}`)
+        }
+        const items = it
+        for (const item of items) {
+          const bodyEnv = new Env(env)
+          bodyEnv.define(s.varName, item)
+          try {
+            await this.execStmts(s.body, bodyEnv)
+          } catch (e) {
+            if (e instanceof BreakSignal) break
+            if (!(e instanceof ContinueSignal)) throw e
+          }
+        }
+        return
+      }
+      case "return":
+        throw new ReturnSignal(s.value ? await this.evalExpr(s.value, env) : null)
+      case "break":
+        throw new BreakSignal()
+      case "continue":
+        throw new ContinueSignal()
+      case "exprstmt":
+        await this.evalExpr(s.expr, env)
+        return
+    }
+  }
+
+  // ---- expressions ----
+
+  async evalExpr(e: Expr, env: Env): Promise<TorqueValue> {
+    switch (e.kind) {
+      case "num": return e.value
+      case "str": return e.value
+      case "bool": return e.value
+      case "nil": return null
+      case "ident": return env.get(e.name)
+      case "unary": {
+        const v = await this.evalExpr(e.expr, env)
+        if (e.op === "-") {
+          if (typeof v === "number") return -v
+          throw new Error("type error: unary minus needs a numeric value")
+        }
+        return !truthy(v)
+      }
+      case "binary": return this.evalBinary(e, env)
+      case "member": return this.evalMember(e.obj, e.name, env)
+      case "index": {
+        const obj = await this.evalExpr(e.obj, env)
+        const idx = await this.evalExpr(e.index, env)
+        if (Array.isArray(obj)) {
+          const i = typeof idx === "number" ? idx : NaN
+          if (!Number.isInteger(i) || i < 0 || i > obj.length) {
+            throw new Error(`runtime error: index ${formatVal(idx)} out of bounds [0..${obj.length})`)
+          }
+          return obj[i]
+        }
+        if (obj instanceof Map) {
+          const k = String(idx)
+          if (!obj.has(k)) throw new Error(`runtime error: no key '${k}' in map`)
+          return obj.get(k)!
+        }
+        throw new Error("runtime error: only arrays and maps are indexable")
+      }
+      case "arraylit": {
+        const items: TorqueValue[] = []
+        for (const it of e.items) items.push(await this.evalExpr(it, env))
+        return items
+      }
+      case "maplit": {
+        const m = new Map<string, TorqueValue>()
+        for (const [k, ve] of e.entries) m.set(k, await this.evalExpr(ve, env))
+        return m
+      }
+      case "call": return this.evalCall(e, env)
+    }
+    throw new Error(`cant evaluate ${e.kind} yet`)
+  }
+
+  async evalBinary(e: Extract<Expr, { kind: "binary" }>, env: Env): Promise<TorqueValue> {
+    const op = e.op
+    if (op === "&&") {
+      const l = await this.evalExpr(e.l, env)
+      return truthy(l) ? truthy(await this.evalExpr(e.r, env)) : false
+    }
+    if (op === "||") {
+      const l = await this.evalExpr(e.l, env)
+      return truthy(l) ? true : truthy(await this.evalExpr(e.r, env))
+    }
+    const l = await this.evalExpr(e.l, env)
+    const r = await this.evalExpr(e.r, env)
+
+    switch (op) {
+      case "+":
+        if (typeof l === "number" && typeof r === "number") return l + r
+        if (typeof l === "string") return l + formatVal(r)
+        if (typeof r === "string") return formatVal(l) + r
+        throw new Error(`type error: cannot add ${typeNameOf(l)} and ${typeNameOf(r)}`)
+      case "-":
+        if (typeof l === "number" && typeof r === "number") return l - r
+        throw new Error(`type error: cannot subtract ${typeNameOf(r)} from ${typeNameOf(l)}`)
+      case "*":
+        if (typeof l === "number" && typeof r === "number") return l * r
+        throw new Error(`type error: cannot multiply ${typeNameOf(l)} and ${typeNameOf(r)}`)
+      case "/":
+        if (typeof l === "number" && typeof r === "number") return l / r
+        throw new Error(`type error: cannot divide ${typeNameOf(l)} by ${typeNameOf(r)}`)
+      case "%":
+        if (typeof l === "number" && typeof r === "number") return l % r
+        throw new Error(`type error: modulo needs plain numbers`)
+      case "==":
+        return l === r
+      case "!=":
+        return l !== r
+      case "<": case ">": case "<=": case ">=":
+        if (typeof l === "number" && typeof r === "number") {
+          switch (op) {
+            case "<": return l < r
+            case ">": return l > r
+            case "<=": return l <= r
+            case ">=": return l >= r
+          }
+        }
+        throw new Error(`type error: cannot compare ${typeNameOf(l)} with ${typeNameOf(r)}`)
+    }
+    throw new Error(`internal: unknown operator ${op}`)
+  }
+
+  async evalMember(objE: Expr, name: string, env: Env): Promise<TorqueValue> {
+    const obj = await this.evalExpr(objE, env)
+    if (obj instanceof Map) {
+      if (!obj.has(name)) throw new Error(`runtime error: map has no key '${name}'`)
+      return obj.get(name)!
+    }
+    if (typeof obj === "string" && name === "len") return obj.length
+    throw new Error(`type error: no member '${name}' on ${typeNameOf(obj)}`)
+  }
+
+  async evalCall(e: Extract<Expr, { kind: "call" }>, env: Env): Promise<TorqueValue> {
+    // Direct call by name: user functions are checked before env values.
+    if (e.callee.kind === "ident" && this.fns.has(e.callee.name)) {
+      const args0: TorqueValue[] = []
+      for (const a of e.args) args0.push(await this.evalExpr(a, env))
+      return this.callFn(this.fns.get(e.callee.name)!, args0)
+    }
+
+    const args: TorqueValue[] = []
+    for (const a of e.args) args.push(await this.evalExpr(a, env))
+    // TODO: proper builtins
+    if (e.callee.kind === "ident" && e.callee.name === "print") {
+      console.log(args.map(a => formatVal(a)).join(" "))
+      return null
+    }
+    throw new Error("unknown function")
+  }
+}
+
+// ---------- helpers ----------
+
+function formatVal(v: TorqueValue): string {
+  if (v === null || v === undefined) return "nil"
+  if (Array.isArray(v)) return "[" + v.map(formatVal).join(", ") + "]"
+  if (v instanceof Map) {
+    return "{" + [...v.entries()].map(([k, val]) => `${k}: ${formatVal(val)}`).join(", ") + "}"
+  }
+  return String(v)
+}
+
+export function truthy(v: TorqueValue): boolean {
+  if (typeof v === "boolean") return v
+  if (typeof v === "number") return v !== 0
+  return v !== null && v !== undefined
+}
+
+export function typeNameOf(v: TorqueValue): string {
+  if (typeof v === "number") return "number"
+  if (typeof v === "boolean") return "Bool"
+  if (typeof v === "string") return "String"
+  if (v === null || v === undefined) return "nil"
+  if (Array.isArray(v)) return "array"
+  if (v instanceof Map) return "map"
+  return typeof v
+}
+
+function applyCompound(op: string, cur: TorqueValue, v: TorqueValue): TorqueValue {
+  switch (op) {
+    case "+=": return compoundBinary("+", cur, v)
+    case "-=": return compoundBinary("-", cur, v)
+    case "*=": return compoundBinary("*", cur, v)
+    case "/=": return compoundBinary("/", cur, v)
+  }
+  throw new Error(`internal: bad compound op ${op}`)
+}
+
+function compoundBinary(op: string, l: TorqueValue, r: TorqueValue): TorqueValue {
+  if (op === "+") {
+    if (typeof l === "number" && typeof r === "number") return l + r
+    if (typeof l === "string") return l + formatVal(r)
+  }
+  if (op === "-") {
+    if (typeof l === "number" && typeof r === "number") return l - r
+  }
+  if (op === "*") {
+    if (typeof l === "number" && typeof r === "number") return l * r
+  }
+  if (op === "/") {
+    if (typeof l === "number" && typeof r === "number") return l / r
+  }
+  throw new Error(`type error: bad operands for ${op}`)
+}
+
