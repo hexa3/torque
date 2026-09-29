@@ -120,6 +120,27 @@ class Interpreter {
           }
           return
         }
+        if (t.kind === "index") {
+          const obj = await this.evalExpr(t.obj, env)
+          const idxV = await this.evalExpr(t.index, env)
+          const idx = typeof idxV === "number" ? idxV : NaN
+          if (!Array.isArray(obj)) throw new Error("runtime error: index target must be an array")
+          if (!Number.isInteger(idx) || idx < 0 || idx >= obj.length) {
+            throw new Error(`runtime error: index ${idxV} out of bounds [0..${obj.length})`)
+          }
+          if (s.op !== "=") v = applyCompound(s.op, obj[idx], v)
+          obj[idx] = v
+          return
+        }
+        if (t.kind === "member") {
+          const obj = await this.evalExpr(t.obj, env)
+          if (obj instanceof Map) {
+            if (s.op !== "=") v = applyCompound(s.op, obj.get(t.name) ?? null, v)
+            obj.set(t.name, v)
+            return
+          }
+          throw new Error(`runtime error: cannot assign to member '${t.name}' of this value`)
+        }
         throw new Error("runtime error: invalid assignment target")
       }
       case "if": {
@@ -190,10 +211,33 @@ class Interpreter {
         return !truthy(v)
       }
       case "binary": return this.evalBinary(e, env)
+      case "member": return this.evalMember(e.obj, e.name, env)
+      case "index": {
+        const obj = await this.evalExpr(e.obj, env)
+        const idx = await this.evalExpr(e.index, env)
+        if (Array.isArray(obj)) {
+          const i = typeof idx === "number" ? idx : NaN
+          if (!Number.isInteger(i) || i < 0 || i > obj.length) {
+            throw new Error(`runtime error: index ${formatVal(idx)} out of bounds [0..${obj.length})`)
+          }
+          return obj[i]
+        }
+        if (obj instanceof Map) {
+          const k = String(idx)
+          if (!obj.has(k)) throw new Error(`runtime error: no key '${k}' in map`)
+          return obj.get(k)!
+        }
+        throw new Error("runtime error: only arrays and maps are indexable")
+      }
       case "arraylit": {
         const items: TorqueValue[] = []
         for (const it of e.items) items.push(await this.evalExpr(it, env))
         return items
+      }
+      case "maplit": {
+        const m = new Map<string, TorqueValue>()
+        for (const [k, ve] of e.entries) m.set(k, await this.evalExpr(ve, env))
+        return m
       }
       case "call": return this.evalCall(e, env)
     }
@@ -249,6 +293,16 @@ class Interpreter {
     throw new Error(`internal: unknown operator ${op}`)
   }
 
+  async evalMember(objE: Expr, name: string, env: Env): Promise<TorqueValue> {
+    const obj = await this.evalExpr(objE, env)
+    if (obj instanceof Map) {
+      if (!obj.has(name)) throw new Error(`runtime error: map has no key '${name}'`)
+      return obj.get(name)!
+    }
+    if (typeof obj === "string" && name === "len") return obj.length
+    throw new Error(`type error: no member '${name}' on ${typeNameOf(obj)}`)
+  }
+
   async evalCall(e: Extract<Expr, { kind: "call" }>, env: Env): Promise<TorqueValue> {
     // Direct call by name: user functions are checked before env values.
     if (e.callee.kind === "ident" && this.fns.has(e.callee.name)) {
@@ -273,6 +327,9 @@ class Interpreter {
 function formatVal(v: TorqueValue): string {
   if (v === null || v === undefined) return "nil"
   if (Array.isArray(v)) return "[" + v.map(formatVal).join(", ") + "]"
+  if (v instanceof Map) {
+    return "{" + [...v.entries()].map(([k, val]) => `${k}: ${formatVal(val)}`).join(", ") + "}"
+  }
   return String(v)
 }
 

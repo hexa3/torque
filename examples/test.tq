@@ -34,3 +34,8 @@ fn main() {
   print("fib(10) =", fib(10))
 }
 print(false && nope(), true || nope())
+let xs = [10, 20, 30]
+xs[1] = 99
+let cfg = {speed: 2, name: "arm"}
+cfg.speed += 1
+print(xs, xs[1], cfg, cfg.name)
