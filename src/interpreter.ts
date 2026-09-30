@@ -3,7 +3,7 @@
 
 import type { Program, Expr, Stmt, FnDecl } from "./ast.ts"
 import {
-  formatVal, makeUnitVal, isUnitVal,
+  uadd, usub, formatVal, makeUnitVal, isUnitVal,
 } from "./values.ts"
 import type { TorqueValue } from "./values.ts"
 
@@ -260,11 +260,13 @@ export class Interpreter {
     switch (op) {
       case "+":
         if (typeof l === "number" && typeof r === "number") return l + r
+        if (isUnitVal(l) && isUnitVal(r)) return uadd(l, r)
         if (typeof l === "string") return l + formatVal(r)
         if (typeof r === "string") return formatVal(l) + r
         throw new Error(`type error: cannot add ${typeNameOf(l)} and ${typeNameOf(r)}`)
       case "-":
         if (typeof l === "number" && typeof r === "number") return l - r
+        if (isUnitVal(l) && isUnitVal(r)) return usub(l, r)
         throw new Error(`type error: cannot subtract ${typeNameOf(r)} from ${typeNameOf(l)}`)
       case "*":
         if (typeof l === "number" && typeof r === "number") return l * r
@@ -353,10 +355,12 @@ function applyCompound(op: string, cur: TorqueValue, v: TorqueValue): TorqueValu
 function compoundBinary(op: string, l: TorqueValue, r: TorqueValue): TorqueValue {
   if (op === "+") {
     if (typeof l === "number" && typeof r === "number") return l + r
+    if (isUnitVal(l) && isUnitVal(r)) return uadd(l, r)
     if (typeof l === "string") return l + formatVal(r)
   }
   if (op === "-") {
     if (typeof l === "number" && typeof r === "number") return l - r
+    if (isUnitVal(l) && isUnitVal(r)) return usub(l, r)
   }
   if (op === "*") {
     if (typeof l === "number" && typeof r === "number") return l * r

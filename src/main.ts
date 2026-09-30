@@ -21,5 +21,10 @@ try {
 }
 
 const interp = new Interpreter(program)
-await interp.execTopLevel()
-await interp.callMain()
+try {
+  await interp.execTopLevel()
+  await interp.callMain()
+} catch (e) {
+  console.error((e as Error).message)
+  process.exit(1)
+}

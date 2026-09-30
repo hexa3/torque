@@ -11,6 +11,25 @@ export type TorqueValue =
   | UnitVal
   | TorqueValue[] | Map<string, TorqueValue>
 
+// ---------- scalar unit arithmetic ----------
+
+export function uadd(a: UnitVal, b: UnitVal): UnitVal {
+  if (a.key !== b.key) {
+    throw new Error(`type error: cannot add ${describeDims(a.key)} and ${describeDims(b.key)}`)
+  }
+  const out = rawUnitVal(a.canon + b.canon, a.dims)
+  out.hint = a.hint
+  return out
+}
+export function usub(a: UnitVal, b: UnitVal): UnitVal {
+  if (a.key !== b.key) {
+    throw new Error(`type error: cannot subtract ${describeDims(b.key)} from ${describeDims(a.key)}`)
+  }
+  const out = rawUnitVal(a.canon - b.canon, a.dims)
+  out.hint = a.hint
+  return out
+}
+
 export function formatVal(v: unknown): string {
   if (typeof v === "number") return trimNum(v)
   if (typeof v === "boolean") return v ? "true" : "false"
