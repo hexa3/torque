@@ -29,6 +29,22 @@ export function usub(a: UnitVal, b: UnitVal): UnitVal {
   out.hint = a.hint
   return out
 }
+export function umul(a: UnitVal, b: UnitVal): UnitVal {
+  const dims = mulDims(a.dims, b.dims)
+  const out = rawUnitVal(a.canon * b.canon, dims)
+  if (b.key === "-" && a.key !== "-") { out.hint = a.hint }        // Angle * 2 -> keep display
+  else if (a.key === "-" && b.key !== "-") { out.hint = b.hint }
+  return out
+}
+export function udiv(a: UnitVal, b: UnitVal): UnitVal {
+  const dims = divDims(a.dims, b.dims)
+  if (b.key === "-") {
+    const out = rawUnitVal(a.canon / b.canon, a.dims)
+    out.hint = a.hint
+    return out
+  }
+  return rawUnitVal(a.canon / b.canon, dims)
+}
 
 export function formatVal(v: unknown): string {
   if (typeof v === "number") return trimNum(v)

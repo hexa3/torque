@@ -3,7 +3,8 @@
 
 import type { Program, Expr, Stmt, FnDecl } from "./ast.ts"
 import {
-  uadd, usub, formatVal, makeUnitVal, isUnitVal,
+  uadd, usub, umul, udiv, formatVal,
+  rawUnitVal, makeUnitVal, isUnitVal,
 } from "./values.ts"
 import type { TorqueValue } from "./values.ts"
 
@@ -270,9 +271,14 @@ export class Interpreter {
         throw new Error(`type error: cannot subtract ${typeNameOf(r)} from ${typeNameOf(l)}`)
       case "*":
         if (typeof l === "number" && typeof r === "number") return l * r
+        if (isUnitVal(l) && isUnitVal(r)) return umul(l, r)
+        if (isUnitVal(l) && typeof r === "number") return umul(l, rawUnitVal(r, {}))
+        if (typeof l === "number" && isUnitVal(r)) return umul(rawUnitVal(l, {}), r)
         throw new Error(`type error: cannot multiply ${typeNameOf(l)} and ${typeNameOf(r)}`)
       case "/":
         if (typeof l === "number" && typeof r === "number") return l / r
+        if (isUnitVal(l) && isUnitVal(r)) return udiv(l, r)
+        if (isUnitVal(l) && typeof r === "number") return udiv(l, rawUnitVal(r, {}))
         throw new Error(`type error: cannot divide ${typeNameOf(l)} by ${typeNameOf(r)}`)
       case "%":
         if (typeof l === "number" && typeof r === "number") return l % r
@@ -364,9 +370,11 @@ function compoundBinary(op: string, l: TorqueValue, r: TorqueValue): TorqueValue
   }
   if (op === "*") {
     if (typeof l === "number" && typeof r === "number") return l * r
+    if (isUnitVal(l) && isUnitVal(r)) return umul(l, r)
   }
   if (op === "/") {
     if (typeof l === "number" && typeof r === "number") return l / r
+    if (isUnitVal(l) && isUnitVal(r)) return udiv(l, r)
   }
   throw new Error(`type error: bad operands for ${op}`)
 }

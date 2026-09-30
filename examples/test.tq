@@ -41,3 +41,4 @@ cfg.speed += 1
 print(xs, xs[1], cfg, cfg.name)
 print("length", 120mm, 50%)
 print(120mm + 30cm, 1s - 250ms)
+print(10m / 2s, 180deg / 2, 2 * 3mm)
