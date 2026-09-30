@@ -44,3 +44,5 @@ print(120mm + 30cm, 1s - 250ms)
 print(10m / 2s, 180deg / 2, 2 * 3mm)
 print(1500mm > 1m, 1000mm == 1m, 2s < 100ms)
 print(-(90deg))
+let sum = 120mm + 30cm
+print(sum.to(m), sum.to(inch), (90deg).to(rad))

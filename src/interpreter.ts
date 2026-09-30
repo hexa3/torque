@@ -3,7 +3,7 @@
 
 import type { Program, Expr, Stmt, FnDecl } from "./ast.ts"
 import {
-  uadd, usub, umul, udiv, uneg, ucmp, ueq, formatVal,
+  uadd, usub, umul, udiv, uneg, ucmp, ueq, convert, formatVal,
   rawUnitVal, makeUnitVal, isUnitVal,
 } from "./values.ts"
 import type { TorqueValue } from "./values.ts"
@@ -316,6 +316,21 @@ export class Interpreter {
   }
 
   async evalCall(e: Extract<Expr, { kind: "call" }>, env: Env): Promise<TorqueValue> {
+    // Method-style conversions: x.to(mm)
+    if (e.callee.kind === "member" && e.callee.name === "to") {
+      const obj = await this.evalExpr(e.callee.obj, env)
+      if (e.args.length !== 1) throw new Error("type error: .to(unit) takes one unit argument")
+      const arg = e.args[0]
+      let unitName: string
+      if (arg.kind === "ident") unitName = arg.name
+      else if (arg.kind === "member" && arg.name === "%") unitName = "%"
+      else if (arg.kind === "num" && arg.unit) unitName = arg.unit
+      else throw new Error("type error: .to(unit) expects a unit name like mm or deg")
+      if (isUnitVal(obj)) return convert(obj, unitName)
+      if (typeof obj === "number") return makeUnitVal(obj, unitName)
+      throw new Error("type error: .to(unit) applies to quantities")
+    }
+
     // Direct call by name: user functions are checked before env values.
     if (e.callee.kind === "ident" && this.fns.has(e.callee.name)) {
       const args0: TorqueValue[] = []

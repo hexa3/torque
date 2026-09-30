@@ -65,6 +65,18 @@ export function ueq(a: UnitVal, b: UnitVal): boolean {
   return Math.abs(a.canon - b.canon) < 1e-12 * Math.max(1, Math.abs(a.canon))
 }
 
+export function convert(v: UnitVal, unitName: string): UnitVal {
+  const def = UNITS[unitName]
+  if (!def) throw new Error(`unknown unit '${unitName}'`)
+  if (dimsKey(def.dims) !== v.key) {
+    throw new Error(`type error: cannot convert ${describeDims(v.key)} to ${unitName}`)
+  }
+  const out = rawUnitVal(v.canon, v.dims)
+  out.hint = unitName
+  // canon stays canonical; hint only changes display
+  return { ...out, canon: v.canon }
+}
+
 export function formatVal(v: unknown): string {
   if (typeof v === "number") return trimNum(v)
   if (typeof v === "boolean") return v ? "true" : "false"
