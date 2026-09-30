@@ -3,7 +3,7 @@
 
 import type { Program, Expr, Stmt, FnDecl } from "./ast.ts"
 import {
-  uadd, usub, umul, udiv, formatVal,
+  uadd, usub, umul, udiv, ucmp, ueq, formatVal,
   rawUnitVal, makeUnitVal, isUnitVal,
 } from "./values.ts"
 import type { TorqueValue } from "./values.ts"
@@ -284,8 +284,10 @@ export class Interpreter {
         if (typeof l === "number" && typeof r === "number") return l % r
         throw new Error(`type error: modulo needs plain numbers`)
       case "==":
+        if (isUnitVal(l) && isUnitVal(r)) return ueq(l, r)
         return l === r
       case "!=":
+        if (isUnitVal(l) && isUnitVal(r)) return !ueq(l, r)
         return l !== r
       case "<": case ">": case "<=": case ">=":
         if (typeof l === "number" && typeof r === "number") {
@@ -296,6 +298,7 @@ export class Interpreter {
             case ">=": return l >= r
           }
         }
+        if (isUnitVal(l) && isUnitVal(r)) return ucmp(l, r, op)
         throw new Error(`type error: cannot compare ${typeNameOf(l)} with ${typeNameOf(r)}`)
     }
     throw new Error(`internal: unknown operator ${op}`)
@@ -335,6 +338,7 @@ export class Interpreter {
 export function truthy(v: TorqueValue): boolean {
   if (typeof v === "boolean") return v
   if (typeof v === "number") return v !== 0
+  if (isUnitVal(v)) return v.canon !== 0
   return v !== null && v !== undefined
 }
 

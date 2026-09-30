@@ -45,6 +45,22 @@ export function udiv(a: UnitVal, b: UnitVal): UnitVal {
   }
   return rawUnitVal(a.canon / b.canon, dims)
 }
+export function ucmp(a: UnitVal, b: UnitVal, op: string): boolean {
+  if (a.key !== b.key) {
+    throw new Error(`type error: cannot compare ${describeDims(a.key)} with ${describeDims(b.key)}`)
+  }
+  switch (op) {
+    case "<": return a.canon < b.canon
+    case ">": return a.canon > b.canon
+    case "<=": return a.canon <= b.canon
+    case ">=": return a.canon >= b.canon
+  }
+  throw new Error(`internal: bad comparison '${op}'`)
+}
+export function ueq(a: UnitVal, b: UnitVal): boolean {
+  if (a.key !== b.key) return false
+  return Math.abs(a.canon - b.canon) < 1e-12 * Math.max(1, Math.abs(a.canon))
+}
 
 export function formatVal(v: unknown): string {
   if (typeof v === "number") return trimNum(v)
