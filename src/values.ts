@@ -44,7 +44,10 @@ export function udiv(a: UnitVal, b: UnitVal): UnitVal {
     return out
   }
   return rawUnitVal(a.canon / b.canon, dims)
+}export function uneg(a: UnitVal): UnitVal {
+  return rawUnitVal(-a.canon, a.dims)
 }
+
 export function ucmp(a: UnitVal, b: UnitVal, op: string): boolean {
   if (a.key !== b.key) {
     throw new Error(`type error: cannot compare ${describeDims(a.key)} with ${describeDims(b.key)}`)

@@ -3,7 +3,7 @@
 
 import type { Program, Expr, Stmt, FnDecl } from "./ast.ts"
 import {
-  uadd, usub, umul, udiv, ucmp, ueq, formatVal,
+  uadd, usub, umul, udiv, uneg, ucmp, ueq, formatVal,
   rawUnitVal, makeUnitVal, isUnitVal,
 } from "./values.ts"
 import type { TorqueValue } from "./values.ts"
@@ -207,6 +207,7 @@ export class Interpreter {
         const v = await this.evalExpr(e.expr, env)
         if (e.op === "-") {
           if (typeof v === "number") return -v
+          if (isUnitVal(v)) return uneg(v)
           throw new Error("type error: unary minus needs a numeric value")
         }
         return !truthy(v)
