@@ -7,6 +7,7 @@ import {
   rawUnitVal, makeUnitVal, isUnitVal,
 } from "./values.ts"
 import type { TorqueValue } from "./values.ts"
+import { describeDims } from "./units.ts"
 
 export class BreakSignal { }
 export class ContinueSignal { }
@@ -370,6 +371,7 @@ export function typeNameOf(v: TorqueValue): string {
   if (typeof v === "boolean") return "Bool"
   if (typeof v === "string") return "String"
   if (v === null || v === undefined) return "nil"
+  if (isUnitVal(v)) return describeDims(v.key)
   if (Array.isArray(v)) return "array"
   if (v instanceof Map) return "map"
   return typeof v
