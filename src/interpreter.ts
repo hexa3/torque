@@ -3,9 +3,9 @@
 
 import type { Program, Expr, Stmt, FnDecl } from "./ast.ts"
 import {
-  makeBuiltin,
+  makeBuiltin, vec3,
   uadd, usub, umul, udiv, uneg, ucmp, ueq, convert, formatVal,
-  rawUnitVal, makeUnitVal, isUnitVal,
+  rawUnitVal, makeUnitVal, isUnitVal, isVec3,
 } from "./values.ts"
 import type { TorqueValue, BuiltinVal } from "./values.ts"
 import { describeDims } from "./units.ts"
@@ -267,10 +267,12 @@ export class Interpreter {
         if (isUnitVal(l) && isUnitVal(r)) return uadd(l, r)
         if (typeof l === "string") return l + formatVal(r)
         if (typeof r === "string") return formatVal(l) + r
+        if (isVec3(l) && isVec3(r)) return vec3(uadd(l.x, r.x), uadd(l.y, r.y), uadd(l.z, r.z))
         throw new Error(`type error: cannot add ${typeNameOf(l)} and ${typeNameOf(r)}`)
       case "-":
         if (typeof l === "number" && typeof r === "number") return l - r
         if (isUnitVal(l) && isUnitVal(r)) return usub(l, r)
+        if (isVec3(l) && isVec3(r)) return vec3(usub(l.x, r.x), usub(l.y, r.y), usub(l.z, r.z))
         throw new Error(`type error: cannot subtract ${typeNameOf(r)} from ${typeNameOf(l)}`)
       case "*":
         if (typeof l === "number" && typeof r === "number") return l * r
@@ -315,6 +317,11 @@ export class Interpreter {
     }
     if (typeof obj === "number" && isUnitName(name)) {
       return makeUnitVal(obj, name)
+    }
+    if (isVec3(obj)) {
+      if (name === "x") return obj.x
+      if (name === "y") return obj.y
+      if (name === "z") return obj.z
     }
     if (obj instanceof Map) {
       if (!obj.has(name)) throw new Error(`runtime error: map has no key '${name}'`)

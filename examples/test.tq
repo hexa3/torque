@@ -50,3 +50,5 @@ print((90).deg, (1500mm).ft)
 let ys = [1, 2]
 push(ys, 3)
 print(len(ys), ys, str(5mm) + "!")
+let p = vec3(1mm, 2mm, 3mm) + vec3(1mm, 1mm, 1mm)
+print(p, p.y)

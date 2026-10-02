@@ -2,7 +2,7 @@
 
 import type { Interpreter } from "./interpreter.ts"
 import {
-  makeBuiltin, formatVal,
+  makeBuiltin, vec3, formatVal, rawUnitVal, isUnitVal,
 } from "./values.ts"
 import type { TorqueValue } from "./values.ts"
 
@@ -48,4 +48,14 @@ export function installBuiltins(interp: Interpreter) {
     if (!(m instanceof Map)) throw new Error("type error: keys() expects a map")
     return [...m.keys()]
   })
+}
+
+// TODO move into installBuiltins
+export function installGeometry(interp: Interpreter) {
+  interp.globals.define("vec3", makeBuiltin("vec3", args => {
+    if (args.length !== 3) throw new Error("type error: vec3(x, y, z)")
+    const asU = args.map(a => isUnitVal(a) ? a : typeof a === "number" ? rawUnitVal(a, {}) : null)
+    if (asU.some(a => a === null)) throw new Error("type error: vec3 components must be numeric")
+    return vec3(asU[0]!, asU[1]!, asU[2]!)
+  }))
 }

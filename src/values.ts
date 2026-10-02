@@ -8,7 +8,7 @@ import type { UnitVal, DimMap } from "./units.ts"
 
 export type TorqueValue =
   | number | boolean | string | null
-  | UnitVal
+  | UnitVal | Vec3Val
   | TorqueValue[] | Map<string, TorqueValue>
   | BuiltinVal
 
@@ -93,6 +93,7 @@ export function formatVal(v: unknown): string {
   if (v === null || v === undefined) return "nil"
   if (typeof v === "string") return v
   if (isUnitVal(v)) return formatUnitVal(v)
+  if (isVec3(v)) return `(${formatVal(v.x)}, ${formatVal(v.y)}, ${formatVal(v.z)})`
   if (Array.isArray(v)) return "[" + v.map(formatVal).join(", ") + "]"
   if (v instanceof Map) {
     return "{" + [...v.entries()].map(([k, val]) => `${k}: ${formatVal(val)}`).join(", ") + "}"
@@ -100,10 +101,29 @@ export function formatVal(v: unknown): string {
   return String(v)
 }
 
+// ---------- geometry ----------
+
+export interface Vec3Val {
+  x: UnitVal
+  y: UnitVal
+  z: UnitVal
+  dims: DimMap
+}
+
+export function vec3(x: UnitVal, y: UnitVal, z: UnitVal): Vec3Val {
+  if (!(x.key === y.key && y.key === z.key)) {
+    throw new Error("type error: vec3 components must share dimensions")
+  }
+  return { x, y, z, dims: x.dims }
+}
+
 // ---------- type predicates ----------
 
 export function isUnitVal(v: unknown): v is UnitVal {
   return typeof v === "object" && v !== null && "canon" in (v as object) && "key" in (v as object)
+}
+export function isVec3(v: unknown): v is Vec3Val {
+  return typeof v === "object" && v !== null && "x" in (v as object) && "y" in (v as object) && "z" in (v as object)
 }
 
 export { makeUnitVal, rawUnitVal, formatUnitVal, trimNum } from "./units.ts"
