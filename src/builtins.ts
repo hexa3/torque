@@ -1,0 +1,51 @@
+// Builtin functions exposed to Torque programs.
+
+import type { Interpreter } from "./interpreter.ts"
+import {
+  makeBuiltin, formatVal,
+} from "./values.ts"
+import type { TorqueValue } from "./values.ts"
+
+export function installBuiltins(interp: Interpreter) {
+  const g = interp.globals
+  const def = (name: string, fn: (args: TorqueValue[]) => TorqueValue) => {
+    g.define(name, makeBuiltin(name, args => fn(args)))
+  }
+
+  // ---- output ----
+  def("print", args => {
+    console.log(args.map(a => formatVal(a)).join(" "))
+    return null
+  })
+
+  // ---- arrays / strings / maps ----
+  def("len", args => {
+    const a = args[0]
+    if (Array.isArray(a)) return a.length
+    if (a instanceof Map) return a.size
+    if (typeof a === "string") return a.length
+    throw new Error("type error: len() expects an array, map or string")
+  })
+  def("push", args => {
+    const [arr, ...vals] = args
+    if (!Array.isArray(arr)) throw new Error("type error: push() expects an array")
+    for (const v of vals) arr.push(v)
+    return arr.length
+  })
+  def("pop", args => {
+    const arr = args[0]
+    if (!Array.isArray(arr)) throw new Error("type error: pop() expects an array")
+    return arr.length > 0 ? arr.pop()! : null
+  })
+  def("str", args => formatVal(args[0]))
+  def("num", args => {
+    const n = Number(args[0])
+    if (Number.isNaN(n)) throw new Error(`runtime error: num(${formatVal(args[0])}) is not a number`)
+    return n
+  })
+  def("keys", args => {
+    const m = args[0]
+    if (!(m instanceof Map)) throw new Error("type error: keys() expects a map")
+    return [...m.keys()]
+  })
+}

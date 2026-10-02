@@ -10,6 +10,16 @@ export type TorqueValue =
   | number | boolean | string | null
   | UnitVal
   | TorqueValue[] | Map<string, TorqueValue>
+  | BuiltinVal
+
+export interface BuiltinVal {
+  builtin: string                       // name, e.g. "sin"
+  call: (args: TorqueValue[]) => TorqueValue
+}
+
+export function makeBuiltin(name: string, call: (args: TorqueValue[]) => TorqueValue): BuiltinVal {
+  return { builtin: name, call }
+}
 
 // ---------- scalar unit arithmetic ----------
 

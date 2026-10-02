@@ -47,3 +47,6 @@ print(-(90deg))
 let sum = 120mm + 30cm
 print(sum.to(m), sum.to(inch), (90deg).to(rad))
 print((90).deg, (1500mm).ft)
+let ys = [1, 2]
+push(ys, 3)
+print(len(ys), ys, str(5mm) + "!")

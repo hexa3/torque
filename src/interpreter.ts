@@ -3,10 +3,11 @@
 
 import type { Program, Expr, Stmt, FnDecl } from "./ast.ts"
 import {
+  makeBuiltin,
   uadd, usub, umul, udiv, uneg, ucmp, ueq, convert, formatVal,
   rawUnitVal, makeUnitVal, isUnitVal,
 } from "./values.ts"
-import type { TorqueValue } from "./values.ts"
+import type { TorqueValue, BuiltinVal } from "./values.ts"
 import { describeDims } from "./units.ts"
 
 export class BreakSignal { }
@@ -346,18 +347,21 @@ export class Interpreter {
       return this.callFn(this.fns.get(e.callee.name)!, args0)
     }
 
+    const calleeV = await this.evalExpr(e.callee, env)
     const args: TorqueValue[] = []
     for (const a of e.args) args.push(await this.evalExpr(a, env))
-    // TODO: proper builtins
-    if (e.callee.kind === "ident" && e.callee.name === "print") {
-      console.log(args.map(a => formatVal(a)).join(" "))
-      return null
+    if (isBuiltin(calleeV)) {
+      return calleeV.call(args)
     }
-    throw new Error("unknown function")
+    throw new Error(`runtime error: cannot call ${typeNameOf(calleeV)}${e.callee.kind === "ident" ? ` ('${e.callee.name}')` : ""}`)
   }
 }
 
 // ---------- helpers ----------
+
+function isBuiltin(v: TorqueValue): v is BuiltinVal {
+  return typeof v === "object" && v !== null && "builtin" in (v as object) && "call" in (v as object)
+}
 
 export function truthy(v: TorqueValue): boolean {
   if (typeof v === "boolean") return v
