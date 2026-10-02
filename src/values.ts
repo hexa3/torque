@@ -117,6 +117,23 @@ export function vec3(x: UnitVal, y: UnitVal, z: UnitVal): Vec3Val {
   return { x, y, z, dims: x.dims }
 }
 
+export function vscale(v: Vec3Val, s: number): Vec3Val {
+  return { x: umul(v.x, rawUnitVal(s, {})), y: umul(v.y, rawUnitVal(s, {})), z: umul(v.z, rawUnitVal(s, {})), dims: v.dims }
+}
+export function vneg(v: Vec3Val): Vec3Val {
+  return vec3(uneg(v.x), uneg(v.y), uneg(v.z))
+}
+export function vlen(v: Vec3Val): UnitVal {
+  const n = Math.hypot(v.x.canon, v.y.canon, v.z.canon)
+  const out = rawUnitVal(n, v.x.dims)
+  out.hint = v.x.hint
+  return out
+}
+export function vdot(a: Vec3Val, b: Vec3Val): number {
+  if (a.x.key !== b.x.key) throw new Error("type error: cannot dot vectors of different dimensions")
+  return a.x.canon * b.x.canon + a.y.canon * b.y.canon + a.z.canon * b.z.canon
+}
+
 // ---------- type predicates ----------
 
 export function isUnitVal(v: unknown): v is UnitVal {

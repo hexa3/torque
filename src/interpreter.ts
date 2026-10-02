@@ -3,7 +3,7 @@
 
 import type { Program, Expr, Stmt, FnDecl } from "./ast.ts"
 import {
-  makeBuiltin, vec3,
+  makeBuiltin, vec3, vscale, vneg, vlen, vdot,
   uadd, usub, umul, udiv, uneg, ucmp, ueq, convert, formatVal,
   rawUnitVal, makeUnitVal, isUnitVal, isVec3,
 } from "./values.ts"
@@ -210,6 +210,7 @@ export class Interpreter {
         if (e.op === "-") {
           if (typeof v === "number") return -v
           if (isUnitVal(v)) return uneg(v)
+          if (isVec3(v)) return vneg(v)
           throw new Error("type error: unary minus needs a numeric value")
         }
         return !truthy(v)
@@ -279,11 +280,16 @@ export class Interpreter {
         if (isUnitVal(l) && isUnitVal(r)) return umul(l, r)
         if (isUnitVal(l) && typeof r === "number") return umul(l, rawUnitVal(r, {}))
         if (typeof l === "number" && isUnitVal(r)) return umul(rawUnitVal(l, {}), r)
+        if (isVec3(l) && typeof r === "number") return vscale(l, r)
+        if (typeof l === "number" && isVec3(r)) return vscale(r, l)
+        if (isVec3(l) && isUnitVal(r) && r.key === "-") return vscale(l, r.canon)
+        if (isUnitVal(l) && l.key === "-" && isVec3(r)) return vscale(r, l.canon)
         throw new Error(`type error: cannot multiply ${typeNameOf(l)} and ${typeNameOf(r)}`)
       case "/":
         if (typeof l === "number" && typeof r === "number") return l / r
         if (isUnitVal(l) && isUnitVal(r)) return udiv(l, r)
         if (isUnitVal(l) && typeof r === "number") return udiv(l, rawUnitVal(r, {}))
+        if (isVec3(l) && typeof r === "number") return vscale(l, 1 / r)
         throw new Error(`type error: cannot divide ${typeNameOf(l)} by ${typeNameOf(r)}`)
       case "%":
         if (typeof l === "number" && typeof r === "number") return l % r
@@ -322,6 +328,7 @@ export class Interpreter {
       if (name === "x") return obj.x
       if (name === "y") return obj.y
       if (name === "z") return obj.z
+      if (name === "len") return vlen(obj)
     }
     if (obj instanceof Map) {
       if (!obj.has(name)) throw new Error(`runtime error: map has no key '${name}'`)
@@ -411,6 +418,8 @@ function compoundBinary(op: string, l: TorqueValue, r: TorqueValue): TorqueValue
   if (op === "*") {
     if (typeof l === "number" && typeof r === "number") return l * r
     if (isUnitVal(l) && isUnitVal(r)) return umul(l, r)
+    if (isVec3(l) && typeof r === "number") return vscale(l, r)
+    if (typeof l === "number" && isVec3(r)) return vscale(r, l)
   }
   if (op === "/") {
     if (typeof l === "number" && typeof r === "number") return l / r
