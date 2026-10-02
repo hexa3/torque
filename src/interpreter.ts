@@ -307,6 +307,13 @@ export class Interpreter {
 
   async evalMember(objE: Expr, name: string, env: Env): Promise<TorqueValue> {
     const obj = await this.evalExpr(objE, env)
+    // unit conversion sugar: (45).deg / x.mm / t.s
+    if (isUnitVal(obj) && isUnitName(name)) {
+      return convert(obj, name)
+    }
+    if (typeof obj === "number" && isUnitName(name)) {
+      return makeUnitVal(obj, name)
+    }
     if (obj instanceof Map) {
       if (!obj.has(name)) throw new Error(`runtime error: map has no key '${name}'`)
       return obj.get(name)!
@@ -399,3 +406,11 @@ function compoundBinary(op: string, l: TorqueValue, r: TorqueValue): TorqueValue
   throw new Error(`type error: bad operands for ${op}`)
 }
 
+
+const UNIT_NAME_CACHE = new Set<string>()
+export function registerUnitNames(names: string[]) {
+  for (const n of names) UNIT_NAME_CACHE.add(n)
+}
+export function isUnitName(n: string): boolean {
+  return UNIT_NAME_CACHE.has(n)
+}

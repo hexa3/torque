@@ -2,7 +2,8 @@ import fs from "node:fs"
 import { TorqueSyntaxError, formatError } from "./tokens.ts"
 import { parseSource } from "./front.ts"
 import type { Program } from "./ast.ts"
-import { Interpreter } from "./interpreter.ts"
+import { Interpreter, registerUnitNames } from "./interpreter.ts"
+import { UNITS } from "./units.ts"
 
 // torque - my robot language
 
@@ -21,6 +22,7 @@ try {
 }
 
 const interp = new Interpreter(program)
+registerUnitNames(Object.keys(UNITS))
 try {
   await interp.execTopLevel()
   await interp.callMain()
