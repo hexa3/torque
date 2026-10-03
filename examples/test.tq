@@ -55,3 +55,4 @@ print(p, p.y)
 print(p * 2, -p, vec3(3m, 4m, 0m).len)
 let dist: Length = 2m
 dist = 3m
+print(-1 % 3)

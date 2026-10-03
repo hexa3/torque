@@ -310,7 +310,7 @@ export class Interpreter {
         if (isVec3(l) && typeof r === "number") return vscale(l, 1 / r)
         throw new Error(`type error: cannot divide ${typeNameOf(l)} by ${typeNameOf(r)}`)
       case "%":
-        if (typeof l === "number" && typeof r === "number") return l % r
+        if (typeof l === "number" && typeof r === "number") return ((l % r) + r) % r
         throw new Error(`type error: modulo needs plain numbers`)
       case "==":
         if (isUnitVal(l) && isUnitVal(r)) return ueq(l, r)
