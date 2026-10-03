@@ -47,6 +47,7 @@ export function umul(a: UnitVal, b: UnitVal): UnitVal {
   return out
 }
 export function udiv(a: UnitVal, b: UnitVal): UnitVal {
+  if (b.canon === 0) throw new Error("runtime error: division by zero")
   const dims = divDims(a.dims, b.dims)
   if (b.key === "-") {
     const out = rawUnitVal(a.canon / b.canon, a.dims)

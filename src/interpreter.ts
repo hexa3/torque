@@ -301,7 +301,10 @@ export class Interpreter {
         if (isUnitVal(l) && l.key === "-" && isVec3(r)) return vscale(r, l.canon)
         throw new Error(`type error: cannot multiply ${typeNameOf(l)} and ${typeNameOf(r)}`)
       case "/":
-        if (typeof l === "number" && typeof r === "number") return l / r
+        if (typeof l === "number" && typeof r === "number") {
+          if (r === 0) throw new Error("runtime error: division by zero")
+          return l / r
+        }
         if (isUnitVal(l) && isUnitVal(r)) return udiv(l, r)
         if (isUnitVal(l) && typeof r === "number") return udiv(l, rawUnitVal(r, {}))
         if (isVec3(l) && typeof r === "number") return vscale(l, 1 / r)
@@ -437,7 +440,10 @@ function compoundBinary(op: string, l: TorqueValue, r: TorqueValue): TorqueValue
     if (typeof l === "number" && isVec3(r)) return vscale(r, l)
   }
   if (op === "/") {
-    if (typeof l === "number" && typeof r === "number") return l / r
+    if (typeof l === "number" && typeof r === "number") {
+      if (r === 0) throw new Error("runtime error: division by zero")
+      return l / r
+    }
     if (isUnitVal(l) && isUnitVal(r)) return udiv(l, r)
   }
   throw new Error(`type error: bad operands for ${op}`)
