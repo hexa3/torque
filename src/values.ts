@@ -117,6 +117,20 @@ export function vec3(x: UnitVal, y: UnitVal, z: UnitVal): Vec3Val {
   return { x, y, z, dims: x.dims }
 }
 
+function requireSameDims(a: Vec3Val, b: Vec3Val, what: string) {
+  if (a.x.key !== b.x.key) {
+    throw new Error(`type error: cannot ${what} vectors of different dimensions`)
+  }
+}
+
+export function vadd(a: Vec3Val, b: Vec3Val): Vec3Val {
+  requireSameDims(a, b, "add")
+  return vec3(uadd(a.x, b.x), uadd(a.y, b.y), uadd(a.z, b.z))
+}
+export function vsub(a: Vec3Val, b: Vec3Val): Vec3Val {
+  requireSameDims(a, b, "subtract")
+  return vec3(usub(a.x, b.x), usub(a.y, b.y), usub(a.z, b.z))
+}
 export function vscale(v: Vec3Val, s: number): Vec3Val {
   return { x: umul(v.x, rawUnitVal(s, {})), y: umul(v.y, rawUnitVal(s, {})), z: umul(v.z, rawUnitVal(s, {})), dims: v.dims }
 }
@@ -130,7 +144,7 @@ export function vlen(v: Vec3Val): UnitVal {
   return out
 }
 export function vdot(a: Vec3Val, b: Vec3Val): number {
-  if (a.x.key !== b.x.key) throw new Error("type error: cannot dot vectors of different dimensions")
+  requireSameDims(a, b, "dot")
   return a.x.canon * b.x.canon + a.y.canon * b.y.canon + a.z.canon * b.z.canon
 }
 

@@ -3,7 +3,7 @@
 
 import type { Program, Expr, Stmt, FnDecl } from "./ast.ts"
 import {
-  makeBuiltin, vec3, vscale, vneg, vlen, vdot,
+  makeBuiltin, vec3, vadd, vsub, vscale, vneg, vlen, vdot,
   uadd, usub, umul, udiv, uneg, ucmp, ueq, convert, formatVal,
   rawUnitVal, makeUnitVal, isUnitVal, isVec3,
 } from "./values.ts"
@@ -283,12 +283,12 @@ export class Interpreter {
         if (isUnitVal(l) && isUnitVal(r)) return uadd(l, r)
         if (typeof l === "string") return l + formatVal(r)
         if (typeof r === "string") return formatVal(l) + r
-        if (isVec3(l) && isVec3(r)) return vec3(uadd(l.x, r.x), uadd(l.y, r.y), uadd(l.z, r.z))
+        if (isVec3(l) && isVec3(r)) return vadd(l, r)
         throw new Error(`type error: cannot add ${typeNameOf(l)} and ${typeNameOf(r)}`)
       case "-":
         if (typeof l === "number" && typeof r === "number") return l - r
         if (isUnitVal(l) && isUnitVal(r)) return usub(l, r)
-        if (isVec3(l) && isVec3(r)) return vec3(usub(l.x, r.x), usub(l.y, r.y), usub(l.z, r.z))
+        if (isVec3(l) && isVec3(r)) return vsub(l, r)
         throw new Error(`type error: cannot subtract ${typeNameOf(r)} from ${typeNameOf(l)}`)
       case "*":
         if (typeof l === "number" && typeof r === "number") return l * r
