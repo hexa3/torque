@@ -53,6 +53,7 @@ export class Env {
 export class Interpreter {
   globals = new Env(null)
   fns: Map<string, FnDecl>
+  typedSlots = new Map<string, string>() // global var -> declared type
   program: Program
 
   constructor(program: Program) {
@@ -111,8 +112,10 @@ export class Interpreter {
   async execStmt(s: Stmt, env: Env): Promise<void> {
     switch (s.kind) {
       case "let": {
-        const v = await this.evalExpr(s.init, env)
+        let v = await this.evalExpr(s.init, env)
+        if (s.typeName) v = checkType(s.typeName, v, `initializer of '${s.name}'`)
         env.define(s.name, v)
+        if (env === this.globals && s.typeName) this.typedSlots.set(s.name, s.typeName)
         return
       }
       case "assign": {
@@ -123,6 +126,9 @@ export class Interpreter {
             const cur = env.get(t.name)
             v = applyCompound(s.op, cur, v)
           }
+          // typed slot check for globals with annotations
+          const tn = this.typedSlots.get(t.name)
+          if (tn) v = checkType(tn, v, `assignment to '${t.name}'`)
           if (!env.setExisting(t.name, v)) {
             throw new Error(`runtime error: assignment to undeclared variable '${t.name}'`)
           }

@@ -2,7 +2,7 @@
 // Used for typed variable annotations, function params/returns, and topic
 // payload declarations.
 
-import { isUnitVal } from "./values.ts"
+import { isUnitVal, isVec3 } from "./values.ts"
 import type { TorqueValue } from "./values.ts"
 import { describeDims } from "./units.ts"
 
@@ -45,6 +45,18 @@ export function checkType(typeName: string, v: TorqueValue, what: string): Torqu
   if (STRING_ALIASES.has(typeName)) {
     if (typeof v === "string") return v
     throw new Error(`type error: ${what} expects ${typeName}, got ${typeof v}`)
+  }
+  if (typeName === "Vec3") {
+    if (isVec3(v)) return v
+    throw new Error(`type error: ${what} expects Vec3`)
+  }
+  if (typeName === "Any") return v
+  // Array types like [f64]
+  const arrMatch = /^\[\s*(\w+)\s*\]$/.exec(typeName)
+  if (arrMatch) {
+    if (!Array.isArray(v)) throw new Error(`type error: ${what} expects ${typeName}`)
+    for (let i = 0; i < v.length; i++) checkType(arrMatch[1], v[i], `${what}[${i}]`)
+    return v
   }
   throw new Error(`unknown type '${typeName}' in ${what}`)
 }
