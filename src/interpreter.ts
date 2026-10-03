@@ -9,6 +9,7 @@ import {
 } from "./values.ts"
 import type { TorqueValue, BuiltinVal } from "./values.ts"
 import { describeDims } from "./units.ts"
+import { checkType } from "./types.ts"
 
 export class BreakSignal { }
 export class ContinueSignal { }
@@ -78,15 +79,23 @@ export class Interpreter {
     const env = new Env(this.globals)
     for (let i = 0; i < args.length; i++) {
       const p = decl.params[i]
-      env.define(p.name, args[i])
+      const checked = checkType(p.typeName, args[i], `argument '${p.name}' of '${decl.name}'`)
+      env.define(p.name, checked)
     }
     try {
       await this.execStmts(decl.body, env)
     } catch (e) {
       if (e instanceof ReturnSignal) {
+        if (decl.retTypeName) {
+          return checkType(decl.retTypeName, e.value ?? null, `return value of '${decl.name}'`)
+        }
         return e.value ?? null
       }
       throw e
+    }
+    if (decl.retTypeName && decl.retTypeName !== "void") {
+      // Falling off the end without return.
+      throw new Error(`runtime error: function '${decl.name}' must return ${decl.retTypeName}`)
     }
     return null
   }
