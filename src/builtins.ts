@@ -4,7 +4,7 @@ import type { Interpreter } from "./interpreter.ts"
 import {
   makeBuiltin, vec3, vlen, formatVal, rawUnitVal, isUnitVal, isVec3,
 } from "./values.ts"
-import type { TorqueValue } from "./values.ts"
+import type { TorqueValue, UnitVal } from "./values.ts"
 
 function num(v: TorqueValue, what: string): number {
   if (typeof v === "number") return v
@@ -55,6 +55,21 @@ export function installBuiltins(interp: Interpreter) {
   def("floor", args => Math.floor(num(args[0], "floor")))
   def("ceil", args => Math.ceil(num(args[0], "ceil")))
   def("round", args => Math.round(num(args[0], "round")))
+  def("min", args => reduceAll(args, "min"))
+  def("max", args => reduceAll(args, "max"))
+  def("clamp", args => {
+    const [v, lo, hi] = args
+    if (typeof v === "number" && typeof lo === "number" && typeof hi === "number") {
+      return Math.min(hi, Math.max(lo, v))
+    }
+    if (isUnitVal(v) && isUnitVal(lo) && isUnitVal(hi)) {
+      if (!(v.key === lo.key && lo.key === hi.key)) throw new Error("type error: clamp() arguments must share dimensions")
+      const c = v.canon < lo.canon ? lo : v.canon > hi.canon ? hi : v
+      return rawUnitVal(c.canon, c.dims)
+    }
+    throw new Error("type error: clamp(v, lo, hi)")
+  })
+  def("rand", () => Math.random())
 
   // ---- arrays / strings / maps ----
   def("len", args => {
@@ -86,6 +101,23 @@ export function installBuiltins(interp: Interpreter) {
     if (!(m instanceof Map)) throw new Error("type error: keys() expects a map")
     return [...m.keys()]
   })
+}
+
+function reduceAll(args: TorqueValue[], mode: "min" | "max"): TorqueValue {
+  if (args.length === 0) throw new Error(`type error: ${mode}() needs arguments`)
+  if (args.every(a => typeof a === "number")) {
+    return mode === "min" ? Math.min(...(args as number[])) : Math.max(...(args as number[]))
+  }
+  if (args.every(isUnitVal)) {
+    const key = (args[0] as UnitVal).key
+    if (!args.every(a => (a as UnitVal).key === key)) throw new Error(`type error: ${mode}() arguments must share dimensions`)
+    let best = args[0] as UnitVal
+    for (const a of args as UnitVal[]) {
+      if (mode === "min" ? a.canon < best.canon : a.canon > best.canon) best = a
+    }
+    return rawUnitVal(best.canon, best.dims)
+  }
+  throw new Error(`type error: ${mode}() over mixed types`)
 }
 
 // TODO move into installBuiltins
