@@ -6,6 +6,12 @@ import {
 } from "./values.ts"
 import type { TorqueValue } from "./values.ts"
 
+function num(v: TorqueValue, what: string): number {
+  if (typeof v === "number") return v
+  if (isUnitVal(v) && v.key === "-") return v.canon
+  throw new Error(`type error: ${what} expects a plain number`)
+}
+
 export function installBuiltins(interp: Interpreter) {
   const g = interp.globals
   const def = (name: string, fn: (args: TorqueValue[]) => TorqueValue) => {
@@ -16,6 +22,20 @@ export function installBuiltins(interp: Interpreter) {
   def("print", args => {
     console.log(args.map(a => formatVal(a)).join(" "))
     return null
+  })
+
+  // ---- trigonometry (unit-aware: angles in, numbers out) ----
+  const angle1 = (name: string, f: (x: number) => number) => def(name, args => {
+    const a = args[0]
+    if (!isUnitVal(a) || a.key !== "A1") throw new Error(`type error: ${name}() expects an Angle like 30deg`)
+    return f(a.canon)
+  })
+  angle1("sin", Math.sin)
+  angle1("cos", Math.cos)
+  angle1("tan", Math.tan)
+  def("atan2", args => {
+    const y = num(args[0], "atan2"), x = num(args[1], "atan2")
+    return rawUnitVal(Math.atan2(y, x), { A: 1 })
   })
 
   // ---- arrays / strings / maps ----
