@@ -2,7 +2,7 @@
 
 import type { Interpreter } from "./interpreter.ts"
 import {
-  makeBuiltin, vec3, formatVal, rawUnitVal, isUnitVal,
+  makeBuiltin, vec3, vlen, formatVal, rawUnitVal, isUnitVal, isVec3,
 } from "./values.ts"
 import type { TorqueValue } from "./values.ts"
 
@@ -37,6 +37,24 @@ export function installBuiltins(interp: Interpreter) {
     const y = num(args[0], "atan2"), x = num(args[1], "atan2")
     return rawUnitVal(Math.atan2(y, x), { A: 1 })
   })
+
+  // ---- scalar math ----
+  def("abs", args => {
+    const a = args[0]
+    if (typeof a === "number") return Math.abs(a)
+    if (isUnitVal(a)) return rawUnitVal(Math.abs(a.canon), a.dims)
+    if (isVec3(a)) return vlen(a)
+    throw new Error("type error: abs() expects a number or quantity")
+  })
+  def("sqrt", args => {
+    const a = num(args[0], "sqrt")
+    if (a < 0) throw new Error("runtime error: sqrt of negative")
+    return Math.sqrt(a)
+  })
+  def("pow", args => Math.pow(num(args[0], "pow"), num(args[1], "pow")))
+  def("floor", args => Math.floor(num(args[0], "floor")))
+  def("ceil", args => Math.ceil(num(args[0], "ceil")))
+  def("round", args => Math.round(num(args[0], "round")))
 
   // ---- arrays / strings / maps ----
   def("len", args => {

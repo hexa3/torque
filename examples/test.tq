@@ -58,3 +58,4 @@ dist = 3m
 print(-1 % 3)
 print([1, 2] == [1, 2], {a: 1} != {a: 2})
 print(sin(30deg), atan2(1, 1).to(deg))
+print(abs(-3mm), sqrt(16), pow(2, 10), round(2.6))
