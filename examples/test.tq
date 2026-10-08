@@ -56,3 +56,4 @@ print(p * 2, -p, vec3(3m, 4m, 0m).len)
 let dist: Length = 2m
 dist = 3m
 print(-1 % 3)
+print([1, 2] == [1, 2], {a: 1} != {a: 2})

@@ -314,10 +314,10 @@ export class Interpreter {
         throw new Error(`type error: modulo needs plain numbers`)
       case "==":
         if (isUnitVal(l) && isUnitVal(r)) return ueq(l, r)
-        return l === r
+        return deepEq(l, r)
       case "!=":
         if (isUnitVal(l) && isUnitVal(r)) return !ueq(l, r)
-        return l !== r
+        return !deepEq(l, r)
       case "<": case ">": case "<=": case ">=":
         if (typeof l === "number" && typeof r === "number") {
           switch (op) {
@@ -400,6 +400,20 @@ export function truthy(v: TorqueValue): boolean {
   if (typeof v === "number") return v !== 0
   if (isUnitVal(v)) return v.canon !== 0
   return v !== null && v !== undefined
+}
+
+function deepEq(a: TorqueValue, b: TorqueValue): boolean {
+  if (Array.isArray(a) && Array.isArray(b)) {
+    return a.length === b.length && a.every((x, i) => deepEq(x, b[i]))
+  }
+  if (a instanceof Map && b instanceof Map) {
+    if (a.size !== b.size) return false
+    for (const [k, v] of a) {
+      if (!b.has(k) || !deepEq(v, b.get(k)!)) return false
+    }
+    return true
+  }
+  return a === b
 }
 
 export function typeNameOf(v: TorqueValue): string {
