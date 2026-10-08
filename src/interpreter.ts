@@ -237,7 +237,7 @@ export class Interpreter {
         const idx = await this.evalExpr(e.index, env)
         if (Array.isArray(obj)) {
           const i = typeof idx === "number" ? idx : NaN
-          if (!Number.isInteger(i) || i < 0 || i > obj.length) {
+          if (!Number.isInteger(i) || i < 0 || i >= obj.length) {
             throw new Error(`runtime error: index ${formatVal(idx)} out of bounds [0..${obj.length})`)
           }
           return obj[i]
