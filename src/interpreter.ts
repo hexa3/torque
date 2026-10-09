@@ -5,7 +5,8 @@ import type { Program, Expr, Stmt, FnDecl } from "./ast.ts"
 import {
   makeBuiltin, vec3, vadd, vsub, vscale, vneg, vlen, vdot,
   uadd, usub, umul, udiv, uneg, ucmp, ueq, convert, formatVal,
-  rawUnitVal, makeUnitVal, isUnitVal, isVec3,
+  composeTransform,
+  rawUnitVal, makeUnitVal, isUnitVal, isVec3, isTransform,
 } from "./values.ts"
 import type { TorqueValue, BuiltinVal } from "./values.ts"
 import { describeDims } from "./units.ts"
@@ -299,6 +300,7 @@ export class Interpreter {
         if (typeof l === "number" && isVec3(r)) return vscale(r, l)
         if (isVec3(l) && isUnitVal(r) && r.key === "-") return vscale(l, r.canon)
         if (isUnitVal(l) && l.key === "-" && isVec3(r)) return vscale(r, l.canon)
+        if (isTransform(l) && isTransform(r)) return composeTransform(l, r)
         throw new Error(`type error: cannot multiply ${typeNameOf(l)} and ${typeNameOf(r)}`)
       case "/":
         if (typeof l === "number" && typeof r === "number") {

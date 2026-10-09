@@ -173,6 +173,49 @@ export function transformFromRpy(trans: Vec3Val, rpy: [UnitVal, UnitVal, UnitVal
   return { r, trans, rpy }
 }
 
+export function composeTransform(a: TransformVal, b: TransformVal): TransformVal {
+  // a ∘ b : first apply b, then a
+  const r: number[] = new Array(9)
+  for (let i = 0; i < 3; i++) {
+    for (let j = 0; j < 3; j++) {
+      let s = 0
+      for (let k = 0; k < 3; k++) s += a.r[i * 3 + k] * b.r[k * 3 + j]
+      r[i * 3 + j] = s
+    }
+  }
+  const bt = b.trans
+  const rt = rotPoint(a.r, bt)
+  const trans = vec3(
+    rawUnitVal(rt[0] + a.trans.x.canon, a.trans.x.dims),
+    rawUnitVal(rt[1] + a.trans.y.canon, a.trans.y.dims),
+    rawUnitVal(rt[2] + a.trans.z.canon, a.trans.z.dims),
+  )
+  const yaw = Math.atan2(r[3], r[0])
+  const pitch = Math.atan2(-r[6], Math.hypot(r[7], r[8]))
+  const roll = Math.atan2(r[7], r[8])
+  const rad = (x: number) => rawUnitVal(x, { A: 1 })
+  return { r: r as never, trans, rpy: [rad(roll), rad(pitch), rad(yaw)] }
+}
+
+export function applyTransform(t: TransformVal, p: Vec3Val): Vec3Val {
+  if (p.x.key !== "L1") throw new Error("type error: can only transform Length vectors through space")
+  const rp = rotPoint(t.r, p)
+  return vec3(
+    rawUnitVal(rp[0] + t.trans.x.canon, t.trans.x.dims),
+    rawUnitVal(rp[1] + t.trans.y.canon, t.trans.y.dims),
+    rawUnitVal(rp[2] + t.trans.z.canon, t.trans.z.dims),
+  )
+}
+
+function rotPoint(r: readonly number[], p: Vec3Val): [number, number, number] {
+  const x = p.x.canon, y = p.y.canon, z = p.z.canon
+  return [
+    r[0] * x + r[1] * y + r[2] * z,
+    r[3] * x + r[4] * y + r[5] * z,
+    r[6] * x + r[7] * y + r[8] * z,
+  ]
+}
+
 // ---------- type predicates ----------
 
 export function isUnitVal(v: unknown): v is UnitVal {

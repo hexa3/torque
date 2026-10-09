@@ -2,7 +2,7 @@
 
 import type { Interpreter } from "./interpreter.ts"
 import {
-  makeBuiltin, vec3, vlen, formatVal, transformFromRpy,
+  makeBuiltin, vec3, vlen, formatVal, transformFromRpy, composeTransform, applyTransform,
   rawUnitVal, isUnitVal, isVec3, isTransform,
 } from "./values.ts"
 import type { TorqueValue, UnitVal } from "./values.ts"
@@ -135,5 +135,15 @@ export function installGeometry(interp: Interpreter) {
     if (trans.x.key !== "L1") throw new Error("type error: translation must be Length")
     if (!isVec3(rpy) || rpy.x.key !== "A1") throw new Error("type error: rotation must be Vec3 of Angle (roll, pitch, yaw)")
     return transformFromRpy(trans, [rpy.x, rpy.y, rpy.z])
+  }))
+  interp.globals.define("compose", makeBuiltin("compose", args => {
+    const [a, b] = args
+    if (!isTransform(a) || !isTransform(b)) throw new Error("type error: compose(t1, t2)")
+    return composeTransform(a, b)
+  }))
+  interp.globals.define("apply", makeBuiltin("apply", args => {
+    const [t, p] = args
+    if (!isTransform(t) || !isVec3(p)) throw new Error("type error: apply(transform, point)")
+    return applyTransform(t, p)
   }))
 }
