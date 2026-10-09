@@ -6,7 +6,7 @@ import {
   makeBuiltin, vec3, vadd, vsub, vscale, vneg, vlen, vdot,
   uadd, usub, umul, udiv, uneg, ucmp, ueq, convert, formatVal,
   composeTransform,
-  rawUnitVal, makeUnitVal, isUnitVal, isVec3, isTransform,
+  rawUnitVal, makeUnitVal, isUnitVal, isVec3, isFrame, isTransform, isPose,
 } from "./values.ts"
 import type { TorqueValue, BuiltinVal } from "./values.ts"
 import { describeDims } from "./units.ts"
@@ -349,6 +349,15 @@ export class Interpreter {
       if (name === "y") return obj.y
       if (name === "z") return obj.z
       if (name === "len") return vlen(obj)
+    } else if (isPose(obj)) {
+      if (name === "pos") return obj.pos
+      if (name === "rpy") return vec3(obj.rpy[0], obj.rpy[1], obj.rpy[2])
+    } else if (isTransform(obj)) {
+      if (name === "trans") return obj.trans
+      if (name === "rpy") return vec3(obj.rpy[0], obj.rpy[1], obj.rpy[2])
+    } else if (isFrame(obj)) {
+      if (name === "name") return obj.name
+      if (name === "parent") return obj.parent
     }
     if (obj instanceof Map) {
       if (!obj.has(name)) throw new Error(`runtime error: map has no key '${name}'`)
@@ -424,8 +433,12 @@ export function typeNameOf(v: TorqueValue): string {
   if (typeof v === "string") return "String"
   if (v === null || v === undefined) return "nil"
   if (isUnitVal(v)) return describeDims(v.key)
+  if (isVec3(v)) return "Vec3"
+  if (isTransform(v)) return "Transform3"
+  if (isFrame(v)) return "Frame"
   if (Array.isArray(v)) return "array"
   if (v instanceof Map) return "map"
+  if ("pos" in (v as object)) return "Pose"
   return typeof v
 }
 
