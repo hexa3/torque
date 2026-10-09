@@ -9,7 +9,17 @@ import { installBuiltins, installGeometry } from "./builtins.ts"
 // torque - my robot language
 
 const file = process.argv[2]
-const src = fs.readFileSync(file, "utf8")
+if (!file) {
+  console.error("usage: node src/main.ts FILE.tq")
+  process.exit(1)
+}
+let src: string
+try {
+  src = fs.readFileSync(file, "utf8")
+} catch (e) {
+  console.error(`torque: cannot read ${file}: ${(e as Error).message}`)
+  process.exit(1)
+}
 
 let program: Program
 try {
