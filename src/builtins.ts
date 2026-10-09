@@ -2,10 +2,10 @@
 
 import type { Interpreter } from "./interpreter.ts"
 import {
-  makeBuiltin, vec3, vlen, formatVal, transformFromRpy, composeTransform, applyTransform,
-  rawUnitVal, isUnitVal, isVec3, isTransform,
+  makeBuiltin, vec3, vlen, formatVal, transformFromRpy, composeTransform, applyTransform, worldTransform,
+  rawUnitVal, isUnitVal, isVec3, isFrame, isTransform,
 } from "./values.ts"
-import type { TorqueValue, UnitVal } from "./values.ts"
+import type { TorqueValue, UnitVal, TransformVal, PoseVal, FrameVal } from "./values.ts"
 
 function num(v: TorqueValue, what: string): number {
   if (typeof v === "number") return v
@@ -145,5 +145,31 @@ export function installGeometry(interp: Interpreter) {
     const [t, p] = args
     if (!isTransform(t) || !isVec3(p)) throw new Error("type error: apply(transform, point)")
     return applyTransform(t, p)
+  }))
+  interp.globals.define("pose", makeBuiltin("pose", args => {
+    const [pos, rpy] = args
+    if (!isVec3(pos) || pos.x.key !== "L1") throw new Error("type error: pose(pos: Vec3<Length>, rpy: Vec3<Angle>)")
+    if (!isVec3(rpy) || rpy.x.key !== "A1") throw new Error("type error: pose rotation must be Vec3 of Angle")
+    return { pos, rpy: [rpy.x, rpy.y, rpy.z] } as PoseVal
+  }))
+  interp.globals.define("frame", makeBuiltin("frame", args => {
+    const name = args[0]
+    if (typeof name !== "string") throw new Error("type error: frame(name[, parent[, local_transform]])")
+    const parent = args.length > 1 ? args[1] : null
+    if (parent !== null && !isFrame(parent)) throw new Error("type error: frame parent must be a Frame")
+    const local = args.length > 2 ? args[2] : null
+    if (local !== null && !isTransform(local)) throw new Error("type error: frame local must be a Transform3")
+    const f: FrameVal = { name, parent: parent as FrameVal | null, local: local as TransformVal | null }
+    return f
+  }))
+  interp.globals.define("place", makeBuiltin("place", args => {
+    const [f, t] = args
+    if (!isFrame(f) || !isTransform(t)) throw new Error("type error: place(frame, transform)")
+    f.local = t
+    return null
+  }))
+  interp.globals.define("world_transform", makeBuiltin("world_transform", args => {
+    if (!isFrame(args[0])) throw new Error("type error: world_transform(frame)")
+    return worldTransform(args[0])
   }))
 }

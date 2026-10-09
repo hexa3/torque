@@ -8,7 +8,7 @@ import type { UnitVal, DimMap } from "./units.ts"
 
 export type TorqueValue =
   | number | boolean | string | null
-  | UnitVal | Vec3Val | TransformVal
+  | UnitVal | Vec3Val | PoseVal | TransformVal | FrameVal
   | TorqueValue[] | Map<string, TorqueValue>
   | BuiltinVal
 
@@ -95,7 +95,9 @@ export function formatVal(v: unknown): string {
   if (typeof v === "string") return v
   if (isUnitVal(v)) return formatUnitVal(v)
   if (isVec3(v)) return `(${formatVal(v.x)}, ${formatVal(v.y)}, ${formatVal(v.z)})`
+  if (isPose(v)) return `pose(pos=${formatVal(v.pos)}, rpy=${formatVal(v.rpy)})`
   if (isTransform(v)) return `transform(t=${formatVal(v.trans)}, rpy=${formatVal(v.rpy)})`
+  if (isFrame(v)) return `frame(${v.name}${v.parent ? " <- " + v.parent.name : ""})`
   if (Array.isArray(v)) return "[" + v.map(formatVal).join(", ") + "]"
   if (v instanceof Map) {
     return "{" + [...v.entries()].map(([k, val]) => `${k}: ${formatVal(val)}`).join(", ") + "}"
@@ -216,6 +218,39 @@ function rotPoint(r: readonly number[], p: Vec3Val): [number, number, number] {
   ]
 }
 
+export const IDENTITY_TRANSFORM: TransformVal = {
+  r: [...IDENT3] as never,
+  trans: vec3(rawUnitVal(0, { L: 1 }), rawUnitVal(0, { L: 1 }), rawUnitVal(0, { L: 1 })),
+  rpy: [
+    rawUnitVal(0, { A: 1 }), rawUnitVal(0, { A: 1 }), rawUnitVal(0, { A: 1 }),
+  ],
+}
+
+// ---------- pose & frames ----------
+
+export interface PoseVal {
+  pos: Vec3Val       // Length
+  rpy: [UnitVal, UnitVal, UnitVal] // Angle
+}
+
+export interface FrameVal {
+  name: string
+  parent: FrameVal | null
+  local: TransformVal | null   // transform relative to parent
+}
+
+export function worldTransform(f: FrameVal): TransformVal {
+  const chain: FrameVal[] = []
+  for (let cur: FrameVal | null = f; cur !== null; cur = cur.parent) chain.push(cur)
+  let acc: TransformVal | null = null
+  for (let i = chain.length - 1; i >= 0; i--) {
+    const node = chain[i]
+    if (node.local === null) continue
+    acc = acc === null ? node.local : composeTransform(acc, node.local)
+  }
+  return acc ?? IDENTITY_TRANSFORM
+}
+
 // ---------- type predicates ----------
 
 export function isUnitVal(v: unknown): v is UnitVal {
@@ -224,8 +259,14 @@ export function isUnitVal(v: unknown): v is UnitVal {
 export function isVec3(v: unknown): v is Vec3Val {
   return typeof v === "object" && v !== null && "x" in (v as object) && "y" in (v as object) && "z" in (v as object)
 }
+export function isPose(v: unknown): v is PoseVal {
+  return typeof v === "object" && v !== null && "pos" in (v as object) && "rpy" in (v as object)
+}
 export function isTransform(v: unknown): v is TransformVal {
   return typeof v === "object" && v !== null && "r" in (v as object) && "trans" in (v as object)
+}
+export function isFrame(v: unknown): v is FrameVal {
+  return typeof v === "object" && v !== null && "name" in (v as object) && "parent" in (v as object)
 }
 
 export { makeUnitVal, rawUnitVal, formatUnitVal, trimNum } from "./units.ts"
