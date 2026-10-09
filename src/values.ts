@@ -8,7 +8,7 @@ import type { UnitVal, DimMap } from "./units.ts"
 
 export type TorqueValue =
   | number | boolean | string | null
-  | UnitVal | Vec3Val
+  | UnitVal | Vec3Val | TransformVal
   | TorqueValue[] | Map<string, TorqueValue>
   | BuiltinVal
 
@@ -95,6 +95,7 @@ export function formatVal(v: unknown): string {
   if (typeof v === "string") return v
   if (isUnitVal(v)) return formatUnitVal(v)
   if (isVec3(v)) return `(${formatVal(v.x)}, ${formatVal(v.y)}, ${formatVal(v.z)})`
+  if (isTransform(v)) return `transform(t=${formatVal(v.trans)}, rpy=${formatVal(v.rpy)})`
   if (Array.isArray(v)) return "[" + v.map(formatVal).join(", ") + "]"
   if (v instanceof Map) {
     return "{" + [...v.entries()].map(([k, val]) => `${k}: ${formatVal(val)}`).join(", ") + "}"
@@ -149,6 +150,29 @@ export function vdot(a: Vec3Val, b: Vec3Val): number {
   return a.x.canon * b.x.canon + a.y.canon * b.y.canon + a.z.canon * b.z.canon
 }
 
+// ---------- transforms ----------
+
+export interface TransformVal {
+  r: [number, number, number, number, number, number, number, number, number] // row-major rotation matrix (canonical units assumed consistent)
+  trans: Vec3Val            // translation (Length)
+  rpy: [UnitVal, UnitVal, UnitVal] // original roll/pitch/yaw for display
+}
+
+const IDENT3: TransformVal["r"] = [1, 0, 0, 0, 1, 0, 0, 0, 1]
+
+export function transformFromRpy(trans: Vec3Val, rpy: [UnitVal, UnitVal, UnitVal]): TransformVal {
+  const cr = Math.cos(rpy[0].canon), sr = Math.sin(rpy[0].canon)
+  const cp = Math.cos(rpy[1].canon), sp = Math.sin(rpy[1].canon)
+  const cy = Math.cos(rpy[2].canon), sy = Math.sin(rpy[2].canon)
+  // R = Rz(yaw) * Ry(pitch) * Rx(roll)   (ZYX convention, aerospace-style)
+  const r: TransformVal["r"] = [
+    cy * cp, cy * sp * sr - sy * cr, cy * sp * cr + sy * sr,
+    sy * cp, sy * sp * sr + cy * cr, sy * sp * cr - cy * sr,
+    -sp, cp * sr, cp * cr,
+  ]
+  return { r, trans, rpy }
+}
+
 // ---------- type predicates ----------
 
 export function isUnitVal(v: unknown): v is UnitVal {
@@ -156,6 +180,9 @@ export function isUnitVal(v: unknown): v is UnitVal {
 }
 export function isVec3(v: unknown): v is Vec3Val {
   return typeof v === "object" && v !== null && "x" in (v as object) && "y" in (v as object) && "z" in (v as object)
+}
+export function isTransform(v: unknown): v is TransformVal {
+  return typeof v === "object" && v !== null && "r" in (v as object) && "trans" in (v as object)
 }
 
 export { makeUnitVal, rawUnitVal, formatUnitVal, trimNum } from "./units.ts"

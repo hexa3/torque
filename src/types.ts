@@ -2,7 +2,7 @@
 // Used for typed variable annotations, function params/returns, and topic
 // payload declarations.
 
-import { isUnitVal, isVec3 } from "./values.ts"
+import { isUnitVal, isVec3, isTransform } from "./values.ts"
 import type { TorqueValue } from "./values.ts"
 import { describeDims } from "./units.ts"
 
@@ -49,6 +49,10 @@ export function checkType(typeName: string, v: TorqueValue, what: string): Torqu
   if (typeName === "Vec3") {
     if (isVec3(v)) return v
     throw new Error(`type error: ${what} expects Vec3`)
+  }
+  if (typeName === "Transform3" || typeName === "Transform") {
+    if (isTransform(v)) return v
+    throw new Error(`type error: ${what} expects Transform3`)
   }
   if (typeName === "Any") return v
   // Array types like [f64]

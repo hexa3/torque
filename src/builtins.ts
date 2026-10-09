@@ -2,7 +2,8 @@
 
 import type { Interpreter } from "./interpreter.ts"
 import {
-  makeBuiltin, vec3, vlen, formatVal, rawUnitVal, isUnitVal, isVec3,
+  makeBuiltin, vec3, vlen, formatVal, transformFromRpy,
+  rawUnitVal, isUnitVal, isVec3, isTransform,
 } from "./values.ts"
 import type { TorqueValue, UnitVal } from "./values.ts"
 
@@ -127,5 +128,12 @@ export function installGeometry(interp: Interpreter) {
     const asU = args.map(a => isUnitVal(a) ? a : typeof a === "number" ? rawUnitVal(a, {}) : null)
     if (asU.some(a => a === null)) throw new Error("type error: vec3 components must be numeric")
     return vec3(asU[0]!, asU[1]!, asU[2]!)
+  }))
+  interp.globals.define("transform", makeBuiltin("transform", args => {
+    const [trans, rpy] = args
+    if (!isVec3(trans)) throw new Error("type error: transform(translation: Vec3<Length>, rpy: Vec3<Angle>)")
+    if (trans.x.key !== "L1") throw new Error("type error: translation must be Length")
+    if (!isVec3(rpy) || rpy.x.key !== "A1") throw new Error("type error: rotation must be Vec3 of Angle (roll, pitch, yaw)")
+    return transformFromRpy(trans, [rpy.x, rpy.y, rpy.z])
   }))
 }
