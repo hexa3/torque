@@ -4,7 +4,7 @@ import { parseSource } from "./front.ts"
 import type { Program } from "./ast.ts"
 import { Interpreter, registerUnitNames } from "./interpreter.ts"
 import { UNITS } from "./units.ts"
-import { installBuiltins, installGeometry } from "./builtins.ts"
+import { installBuiltins } from "./builtins.ts"
 
 // torque - my robot language
 
@@ -35,7 +35,6 @@ try {
 const interp = new Interpreter(program)
 registerUnitNames(Object.keys(UNITS))
 installBuiltins(interp)
-installGeometry(interp)
 try {
   await interp.execTopLevel()
   await interp.callMain()

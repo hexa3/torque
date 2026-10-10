@@ -103,6 +103,71 @@ export function installBuiltins(interp: Interpreter) {
     if (!(m instanceof Map)) throw new Error("type error: keys() expects a map")
     return [...m.keys()]
   })
+
+  // ---- geometry ----
+  def("vec3", args => {
+    if (args.length !== 3) throw new Error("type error: vec3(x, y, z)")
+    const asU = args.map(a => isUnitVal(a) ? a : typeof a === "number" ? rawUnitVal(a, {}) : null)
+    if (asU.some(a => a === null)) throw new Error("type error: vec3 components must be numeric")
+    return vec3(asU[0]!, asU[1]!, asU[2]!)
+  })
+  def("transform", args => {
+    const [trans, rpy] = args
+    if (!isVec3(trans)) throw new Error("type error: transform(translation: Vec3<Length>, rpy: Vec3<Angle>)")
+    if (trans.x.key !== "L1") throw new Error("type error: translation must be Length")
+    if (!isVec3(rpy) || rpy.x.key !== "A1") throw new Error("type error: rotation must be Vec3 of Angle (roll, pitch, yaw)")
+    return transformFromRpy(trans, [rpy.x, rpy.y, rpy.z])
+  })
+  def("compose", args => {
+    const [a, b] = args
+    if (!isTransform(a) || !isTransform(b)) throw new Error("type error: compose(t1, t2)")
+    return composeTransform(a, b)
+  })
+  def("apply", args => {
+    const [t, p] = args
+    if (!isTransform(t) || !isVec3(p)) throw new Error("type error: apply(transform, point)")
+    return applyTransform(t, p)
+  })
+  def("pose", args => {
+    const [pos, rpy] = args
+    if (!isVec3(pos) || pos.x.key !== "L1") throw new Error("type error: pose(pos: Vec3<Length>, rpy: Vec3<Angle>)")
+    if (!isVec3(rpy) || rpy.x.key !== "A1") throw new Error("type error: pose rotation must be Vec3 of Angle")
+    return { pos, rpy: [rpy.x, rpy.y, rpy.z] } as PoseVal
+  })
+  def("frame", args => {
+    const name = args[0]
+    if (typeof name !== "string") throw new Error("type error: frame(name[, parent[, local_transform]])")
+    const parent = args.length > 1 ? args[1] : null
+    if (parent !== null && !isFrame(parent)) throw new Error("type error: frame parent must be a Frame")
+    const local = args.length > 2 ? args[2] : null
+    if (local !== null && !isTransform(local)) throw new Error("type error: frame local must be a Transform3")
+    const f: FrameVal = { name, parent: parent as FrameVal | null, local: local as TransformVal | null }
+    return f
+  })
+  def("place", args => {
+    const [f, t] = args
+    if (!isFrame(f) || !isTransform(t)) throw new Error("type error: place(frame, transform)")
+    f.local = t
+    return null
+  })
+  def("world_transform", args => {
+    if (!isFrame(args[0])) throw new Error("type error: world_transform(frame)")
+    return worldTransform(args[0])
+  })
+  def("dot", args => {
+    if (!isVec3(args[0]) || !isVec3(args[1])) throw new Error("type error: dot(a, b)")
+    return vdot(args[0], args[1])
+  })
+  def("cross", args => {
+    if (!isVec3(args[0]) || !isVec3(args[1])) throw new Error("type error: cross(a, b)")
+    const a = args[0], b = args[1]
+    const c = (x: UnitVal, y: UnitVal) => umul(x, y)
+    return vec3(
+      usub(c(a.y, b.z), c(a.z, b.y)),
+      usub(c(a.z, b.x), c(a.x, b.z)),
+      usub(c(a.x, b.y), c(a.y, b.x)),
+    )
+  })
 }
 
 function reduceAll(args: TorqueValue[], mode: "min" | "max"): TorqueValue {
@@ -120,71 +185,4 @@ function reduceAll(args: TorqueValue[], mode: "min" | "max"): TorqueValue {
     return rawUnitVal(best.canon, best.dims)
   }
   throw new Error(`type error: ${mode}() over mixed types`)
-}
-
-// TODO move into installBuiltins
-export function installGeometry(interp: Interpreter) {
-  interp.globals.define("vec3", makeBuiltin("vec3", args => {
-    if (args.length !== 3) throw new Error("type error: vec3(x, y, z)")
-    const asU = args.map(a => isUnitVal(a) ? a : typeof a === "number" ? rawUnitVal(a, {}) : null)
-    if (asU.some(a => a === null)) throw new Error("type error: vec3 components must be numeric")
-    return vec3(asU[0]!, asU[1]!, asU[2]!)
-  }))
-  interp.globals.define("transform", makeBuiltin("transform", args => {
-    const [trans, rpy] = args
-    if (!isVec3(trans)) throw new Error("type error: transform(translation: Vec3<Length>, rpy: Vec3<Angle>)")
-    if (trans.x.key !== "L1") throw new Error("type error: translation must be Length")
-    if (!isVec3(rpy) || rpy.x.key !== "A1") throw new Error("type error: rotation must be Vec3 of Angle (roll, pitch, yaw)")
-    return transformFromRpy(trans, [rpy.x, rpy.y, rpy.z])
-  }))
-  interp.globals.define("compose", makeBuiltin("compose", args => {
-    const [a, b] = args
-    if (!isTransform(a) || !isTransform(b)) throw new Error("type error: compose(t1, t2)")
-    return composeTransform(a, b)
-  }))
-  interp.globals.define("apply", makeBuiltin("apply", args => {
-    const [t, p] = args
-    if (!isTransform(t) || !isVec3(p)) throw new Error("type error: apply(transform, point)")
-    return applyTransform(t, p)
-  }))
-  interp.globals.define("pose", makeBuiltin("pose", args => {
-    const [pos, rpy] = args
-    if (!isVec3(pos) || pos.x.key !== "L1") throw new Error("type error: pose(pos: Vec3<Length>, rpy: Vec3<Angle>)")
-    if (!isVec3(rpy) || rpy.x.key !== "A1") throw new Error("type error: pose rotation must be Vec3 of Angle")
-    return { pos, rpy: [rpy.x, rpy.y, rpy.z] } as PoseVal
-  }))
-  interp.globals.define("frame", makeBuiltin("frame", args => {
-    const name = args[0]
-    if (typeof name !== "string") throw new Error("type error: frame(name[, parent[, local_transform]])")
-    const parent = args.length > 1 ? args[1] : null
-    if (parent !== null && !isFrame(parent)) throw new Error("type error: frame parent must be a Frame")
-    const local = args.length > 2 ? args[2] : null
-    if (local !== null && !isTransform(local)) throw new Error("type error: frame local must be a Transform3")
-    const f: FrameVal = { name, parent: parent as FrameVal | null, local: local as TransformVal | null }
-    return f
-  }))
-  interp.globals.define("place", makeBuiltin("place", args => {
-    const [f, t] = args
-    if (!isFrame(f) || !isTransform(t)) throw new Error("type error: place(frame, transform)")
-    f.local = t
-    return null
-  }))
-  interp.globals.define("world_transform", makeBuiltin("world_transform", args => {
-    if (!isFrame(args[0])) throw new Error("type error: world_transform(frame)")
-    return worldTransform(args[0])
-  }))
-  interp.globals.define("dot", makeBuiltin("dot", args => {
-    if (!isVec3(args[0]) || !isVec3(args[1])) throw new Error("type error: dot(a, b)")
-    return vdot(args[0], args[1])
-  }))
-  interp.globals.define("cross", makeBuiltin("cross", args => {
-    if (!isVec3(args[0]) || !isVec3(args[1])) throw new Error("type error: cross(a, b)")
-    const a = args[0], b = args[1]
-    const c = (x: UnitVal, y: UnitVal) => umul(x, y)
-    return vec3(
-      usub(c(a.y, b.z), c(a.z, b.y)),
-      usub(c(a.z, b.x), c(a.x, b.z)),
-      usub(c(a.x, b.y), c(a.y, b.x)),
-    )
-  }))
 }
