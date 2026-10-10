@@ -2,7 +2,8 @@
 
 import type { Interpreter } from "./interpreter.ts"
 import {
-  makeBuiltin, vec3, vlen, formatVal, transformFromRpy, composeTransform, applyTransform, worldTransform,
+  makeBuiltin, vec3, vlen, vdot, umul, usub,
+  formatVal, transformFromRpy, composeTransform, applyTransform, worldTransform,
   rawUnitVal, isUnitVal, isVec3, isFrame, isTransform,
 } from "./values.ts"
 import type { TorqueValue, UnitVal, TransformVal, PoseVal, FrameVal } from "./values.ts"
@@ -171,5 +172,19 @@ export function installGeometry(interp: Interpreter) {
   interp.globals.define("world_transform", makeBuiltin("world_transform", args => {
     if (!isFrame(args[0])) throw new Error("type error: world_transform(frame)")
     return worldTransform(args[0])
+  }))
+  interp.globals.define("dot", makeBuiltin("dot", args => {
+    if (!isVec3(args[0]) || !isVec3(args[1])) throw new Error("type error: dot(a, b)")
+    return vdot(args[0], args[1])
+  }))
+  interp.globals.define("cross", makeBuiltin("cross", args => {
+    if (!isVec3(args[0]) || !isVec3(args[1])) throw new Error("type error: cross(a, b)")
+    const a = args[0], b = args[1]
+    const c = (x: UnitVal, y: UnitVal) => umul(x, y)
+    return vec3(
+      usub(c(a.y, b.z), c(a.z, b.y)),
+      usub(c(a.z, b.x), c(a.x, b.z)),
+      usub(c(a.x, b.y), c(a.y, b.x)),
+    )
   }))
 }
