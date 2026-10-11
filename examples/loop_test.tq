@@ -1,0 +1,10 @@
+let count = 0
+
+loop counter @ 50hz, deadline: 2ms {
+  count += 1
+}
+
+fn main() {
+  run_for(500ms)
+  print("count", count)
+}

@@ -6,6 +6,7 @@ import type { Program } from "./ast.ts"
 import { Interpreter, registerUnitNames, type RuntimeHost } from "./interpreter.ts"
 import { UNITS } from "./units.ts"
 import { installBuiltins } from "./builtins.ts"
+import { Scheduler } from "./scheduler.ts"
 import { isUnitVal, type TorqueValue } from "./values.ts"
 
 export interface RunOptions {
@@ -56,14 +57,19 @@ export async function runProgram(opts: RunOptions): Promise<RunResult> {
   interp.setHost(host)
   installBuiltins(interp, host)
 
+  const scheduler = new Scheduler(interp, program)
+
   // ---- go ----
   try {
     await interp.execTopLevel()
+    scheduler.armAll()
     await interp.callMain()
   } catch (e) {
+    scheduler.stopAll()
     reportRuntimeError(e)
     return { exitCode: 1 }
   }
+  scheduler.stopAll()
   return { exitCode: 0 }
 }
 
