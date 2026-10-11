@@ -1,6 +1,6 @@
 let count = 0
 
-loop counter @ 50hz, deadline: 2ms {
+loop counter @ 100hz, deadline: 2ms {
   count += 1
 }
 

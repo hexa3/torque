@@ -62,7 +62,7 @@ export async function runProgram(opts: RunOptions): Promise<RunResult> {
   // ---- go ----
   try {
     await interp.execTopLevel()
-    scheduler.armAll()
+    await scheduler.armAll()
     await interp.callMain()
   } catch (e) {
     scheduler.stopAll()

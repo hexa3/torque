@@ -2,6 +2,7 @@
 
 import type { Interpreter } from "./interpreter.ts"
 import { Env } from "./interpreter.ts"
+import { isUnitVal } from "./values.ts"
 import type { Program } from "./ast.ts"
 
 export class Scheduler {
@@ -14,12 +15,17 @@ export class Scheduler {
     this.program = program
   }
 
-  armAll() {
+  async armAll() {
     for (const decl of this.program.loops) {
+      const hzV = await this.interp.evalExpr(decl.freqExpr, this.interp.globals)
+      if (!isUnitVal(hzV) || hzV.key !== "T-1") {
+        throw new Error(`loop '${decl.name}': frequency must look like 50hz`)
+      }
+      const periodMs = 1000 / hzV.canon
       const t = setInterval(async () => {
         const env = new Env(this.interp.globals)
         await this.interp.execStmts(decl.body, env)
-      }, 20)
+      }, periodMs)
       this.timers.push(t)
     }
   }
