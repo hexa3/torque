@@ -1,0 +1,75 @@
+// Runtime: wires parser output to the interpreter and runs the program.
+
+import fs from "node:fs"
+import { parseSource } from "./front.ts"
+import type { Program } from "./ast.ts"
+import { Interpreter, registerUnitNames } from "./interpreter.ts"
+import { UNITS } from "./units.ts"
+import { installBuiltins } from "./builtins.ts"
+
+export interface RunOptions {
+  file: string
+}
+
+export interface RunResult {
+  exitCode: number
+}
+
+export async function runProgram(opts: RunOptions): Promise<RunResult> {
+  let src: string
+  try {
+    src = fs.readFileSync(opts.file, "utf8")
+  } catch (e) {
+    console.error(`torque: cannot read ${opts.file}: ${(e as Error).message}`)
+    return { exitCode: 1 }
+  }
+
+  let program: Program
+  try {
+    program = parseSource(src)
+  } catch (e) {
+    printParseError(opts.file, src, e)
+    return { exitCode: 1 }
+  }
+
+  // ---- construct runtime pieces ----
+  const interp = new Interpreter(program)
+  registerUnitNames(Object.keys(UNITS))
+  installBuiltins(interp)
+
+  // ---- go ----
+  try {
+    await interp.execTopLevel()
+    await interp.callMain()
+  } catch (e) {
+    reportRuntimeError(e)
+    return { exitCode: 1 }
+  }
+  return { exitCode: 0 }
+}
+
+function reportRuntimeError(e: unknown): void {
+  const err = e as Error
+  const msg = err.message ?? String(e)
+  if (/stack space|call stack/i.test(msg)) {
+    console.error(`runtime error: stack overflow (infinite recursion?)`)
+  } else if (msg.startsWith("runtime error:")) {
+    console.error(msg)
+  } else {
+    console.error(`runtime error: ${msg}`)
+  }
+}
+
+export function printParseError(file: string, src: string, e: unknown): void {
+  const err = e as { message: string; line?: number; col?: number }
+  if (err.line !== undefined) {
+    const lines = src.split("\n")
+    const pad = String(err.line).padStart(4)
+    const caret = " ".repeat(pad.length + 1 + (err.col ?? 1) - 1) + "^"
+    console.error(`${file}:${err.line}:${err.col}: ${err.message}`)
+    console.error(`    ${pad} | ${lines[err.line - 1] ?? ""}`)
+    console.error(`    ${caret}`)
+  } else {
+    console.error(`${file}: ${err.message}`)
+  }
+}
