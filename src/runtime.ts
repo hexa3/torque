@@ -6,6 +6,7 @@ import type { Program } from "./ast.ts"
 import { Interpreter, registerUnitNames, type RuntimeHost } from "./interpreter.ts"
 import { UNITS } from "./units.ts"
 import { installBuiltins } from "./builtins.ts"
+import { isUnitVal, type TorqueValue } from "./values.ts"
 
 export interface RunOptions {
   file: string
@@ -19,6 +20,11 @@ const PROGRAM_START_US = performance.now() * 1000
 
 function nowUs(): number {
   return performance.now() * 1000
+}
+
+function durationSeconds(d: TorqueValue, what: string): number {
+  if (isUnitVal(d) && d.key === "T1") return d.canon
+  throw new Error(`type error: ${what} expects a Duration like 2s or 500ms`)
 }
 
 export async function runProgram(opts: RunOptions): Promise<RunResult> {
@@ -45,6 +51,7 @@ export async function runProgram(opts: RunOptions): Promise<RunResult> {
   const host: RuntimeHost = {
     nowUs,
     startTimeUs: () => PROGRAM_START_US,
+    runFor: async d => { await sleep(durationSeconds(d, "run_for()") * 1000) },
   }
   interp.setHost(host)
   installBuiltins(interp, host)
@@ -70,6 +77,10 @@ function reportRuntimeError(e: unknown): void {
   } else {
     console.error(`runtime error: ${msg}`)
   }
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise(resolve => setTimeout(resolve, ms))
 }
 
 export function printParseError(file: string, src: string, e: unknown): void {

@@ -8,7 +8,7 @@ import {
   composeTransform,
   rawUnitVal, makeUnitVal, isUnitVal, isVec3, isFrame, isTransform, isPose,
 } from "./values.ts"
-import type { TorqueValue, BuiltinVal } from "./values.ts"
+import type { TorqueValue, BuiltinVal, UnitVal } from "./values.ts"
 import { describeDims } from "./units.ts"
 import { checkType } from "./types.ts"
 
@@ -53,6 +53,7 @@ export class Env {
 
 export interface RuntimeHost {
   nowUs(): number
+  runFor(d: UnitVal | number): Promise<void>
   startTimeUs(): number
 }
 

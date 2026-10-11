@@ -19,6 +19,9 @@ export function installBuiltins(interp: Interpreter, host: NonNullable<Interpret
   const def = (name: string, fn: (args: TorqueValue[]) => TorqueValue) => {
     g.define(name, makeBuiltin(name, args => fn(args)))
   }
+  const defAsync = (name: string, fn: (args: TorqueValue[]) => Promise<TorqueValue>) => {
+    g.define(name, makeBuiltin(name, args => fn(args)))
+  }
 
   // ---- output ----
   def("print", args => {
@@ -106,6 +109,7 @@ export function installBuiltins(interp: Interpreter, host: NonNullable<Interpret
 
   // ---- time ----
   def("now", () => rawUnitVal((host.nowUs() - host.startTimeUs()) / 1e6, { T: 1 }))
+  defAsync("run_for", async args => { await host.runFor(args[0]); return null })
 
   // ---- geometry ----
   def("vec3", args => {
