@@ -51,15 +51,26 @@ export class Env {
   }
 }
 
+export interface RuntimeHost {
+  nowUs(): number
+  startTimeUs(): number
+}
+
 export class Interpreter {
   globals = new Env(null)
   fns: Map<string, FnDecl>
   typedSlots = new Map<string, string>() // global var -> declared type
+  host: RuntimeHost | null = null
+
   program: Program
 
   constructor(program: Program) {
     this.program = program
     this.fns = program.fns
+  }
+
+  setHost(host: RuntimeHost) {
+    this.host = host
   }
 
   // ---- program execution ----

@@ -3,7 +3,7 @@
 import fs from "node:fs"
 import { parseSource } from "./front.ts"
 import type { Program } from "./ast.ts"
-import { Interpreter, registerUnitNames } from "./interpreter.ts"
+import { Interpreter, registerUnitNames, type RuntimeHost } from "./interpreter.ts"
 import { UNITS } from "./units.ts"
 import { installBuiltins } from "./builtins.ts"
 
@@ -13,6 +13,12 @@ export interface RunOptions {
 
 export interface RunResult {
   exitCode: number
+}
+
+const PROGRAM_START_US = performance.now() * 1000
+
+function nowUs(): number {
+  return performance.now() * 1000
 }
 
 export async function runProgram(opts: RunOptions): Promise<RunResult> {
@@ -35,7 +41,13 @@ export async function runProgram(opts: RunOptions): Promise<RunResult> {
   // ---- construct runtime pieces ----
   const interp = new Interpreter(program)
   registerUnitNames(Object.keys(UNITS))
-  installBuiltins(interp)
+
+  const host: RuntimeHost = {
+    nowUs,
+    startTimeUs: () => PROGRAM_START_US,
+  }
+  interp.setHost(host)
+  installBuiltins(interp, host)
 
   // ---- go ----
   try {

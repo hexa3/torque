@@ -1,6 +1,6 @@
 // Builtin functions exposed to Torque programs.
 
-import type { Interpreter } from "./interpreter.ts"
+import type { Interpreter, RuntimeHost } from "./interpreter.ts"
 import {
   makeBuiltin, vec3, vlen, vdot, umul, usub,
   formatVal, transformFromRpy, composeTransform, applyTransform, worldTransform,
@@ -14,7 +14,7 @@ function num(v: TorqueValue, what: string): number {
   throw new Error(`type error: ${what} expects a plain number`)
 }
 
-export function installBuiltins(interp: Interpreter) {
+export function installBuiltins(interp: Interpreter, host: NonNullable<Interpreter["host"]>) {
   const g = interp.globals
   const def = (name: string, fn: (args: TorqueValue[]) => TorqueValue) => {
     g.define(name, makeBuiltin(name, args => fn(args)))
@@ -103,6 +103,9 @@ export function installBuiltins(interp: Interpreter) {
     if (!(m instanceof Map)) throw new Error("type error: keys() expects a map")
     return [...m.keys()]
   })
+
+  // ---- time ----
+  def("now", () => rawUnitVal((host.nowUs() - host.startTimeUs()) / 1e6, { T: 1 }))
 
   // ---- geometry ----
   def("vec3", args => {
