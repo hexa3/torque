@@ -75,6 +75,7 @@ export async function runProgram(opts: RunOptions): Promise<RunResult> {
     return { exitCode: 1 }
   }
   scheduler.stopAll()
+  if (program.loops.length > 0) scheduler.printReport()
   return { exitCode: 0 }
 }
 

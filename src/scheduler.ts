@@ -75,4 +75,47 @@ export class Scheduler {
     this.timers = []
     for (const s of this.stats) s.disarmedAtMs = Date.now()
   }
+
+  reportLines(): string[] {
+    const lines: string[] = []
+    lines.push("── loop report " + "─".repeat(46))
+    lines.push(
+      [pad("loop", 12), padL("hz", 6), padL("deadline", 10), padL("ticks", 7),
+        padL("overruns", 9), padL("max-tick", 10), padL("achieved-hz", 12)].join(" "),
+    )
+    for (const s of this.stats) {
+      let achieved = 0
+      if (s.ticks > 1 && s.armedAtMs !== undefined) {
+        const wallS = Math.max(((s.disarmedAtMs ?? Date.now()) - s.armedAtMs) / 1000, 1e-6)
+        achieved = s.ticks / wallS
+      }
+      lines.push(
+        [
+          pad(s.name, 12),
+          padL(fmtNum(s.hz), 6),
+          padL(Math.round(s.deadlineUs) + "us", 10),
+          padL(String(s.ticks), 7),
+          padL(String(s.overruns), 9),
+          padL(Math.round(s.maxTickUs) + "us", 10),
+          padL(fmtNum(achieved), 12),
+        ].join(" "),
+      )
+    }
+    lines.push("─".repeat(62))
+    return lines
+  }
+
+  printReport() {
+    for (const line of this.reportLines()) console.log(line)
+  }
+}
+
+function pad(s: string, n: number): string {
+  return s.length >= n ? s : s + " ".repeat(n - s.length)
+}
+function padL(s: string, n: number): string {
+  return s.length >= n ? s : " ".repeat(n - s.length) + s
+}
+function fmtNum(n: number): string {
+  return String(Math.round(n * 100) / 100)
 }
