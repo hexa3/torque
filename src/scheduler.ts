@@ -22,13 +22,26 @@ export class Scheduler {
         throw new Error(`loop '${decl.name}': frequency must look like 50hz`)
       }
       const periodMs = 1000 / hzV.canon
+      let deadlineMs = periodMs * 0.5 // default: half the period
+      if (decl.deadlineExpr) {
+        const dV = await this.interp.evalExpr(decl.deadlineExpr, this.interp.globals)
+        if (!isUnitVal(dV) || dV.key !== "T1") {
+          throw new Error(`loop '${decl.name}': deadline must be a Duration like 2ms`)
+        }
+        deadlineMs = dV.canon * 1000
+      }
       let tick = 0
       const t = setInterval(async () => {
         const env = new Env(this.interp.globals)
         env.define("tick", tick)
         console.log("tick!", decl.name, tick)
         tick++
+        const t0 = performance.now()
         await this.interp.execStmts(decl.body, env)
+        const dt = performance.now() - t0
+        if (dt > deadlineMs) {
+          console.error(`[overrun] loop '${decl.name}' tick took ${Math.round(dt * 1000)}us (deadline ${Math.round(deadlineMs * 1000)}us)`)
+        }
       }, periodMs)
       this.timers.push(t)
     }
