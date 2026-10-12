@@ -22,8 +22,12 @@ export class Scheduler {
         throw new Error(`loop '${decl.name}': frequency must look like 50hz`)
       }
       const periodMs = 1000 / hzV.canon
+      let tick = 0
       const t = setInterval(async () => {
         const env = new Env(this.interp.globals)
+        env.define("tick", tick)
+        console.log("tick!", decl.name, tick)
+        tick++
         await this.interp.execStmts(decl.body, env)
       }, periodMs)
       this.timers.push(t)
