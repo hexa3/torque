@@ -54,6 +54,7 @@ export class Env {
 export interface RuntimeHost {
   nowUs(): number
   runFor(d: UnitVal | number): Promise<void>
+  spin(d: UnitVal | number): void
   startTimeUs(): number
 }
 

@@ -1,0 +1,7 @@
+loop slow @ 100hz, deadline: 1ms {
+  spin(3ms)
+}
+
+fn main() {
+  run_for(100ms)
+}

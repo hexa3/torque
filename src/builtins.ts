@@ -110,6 +110,7 @@ export function installBuiltins(interp: Interpreter, host: NonNullable<Interpret
   // ---- time ----
   def("now", () => rawUnitVal((host.nowUs() - host.startTimeUs()) / 1e6, { T: 1 }))
   defAsync("run_for", async args => { await host.runFor(args[0]); return null })
+  def("spin", args => { host.spin(args[0]); return null })
 
   // ---- geometry ----
   def("vec3", args => {

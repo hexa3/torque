@@ -53,6 +53,11 @@ export async function runProgram(opts: RunOptions): Promise<RunResult> {
     nowUs,
     startTimeUs: () => PROGRAM_START_US,
     runFor: async d => { await sleep(durationSeconds(d, "run_for()") * 1000) },
+    spin: d => {
+      const ms = durationSeconds(d, "spin()") * 1000
+      const end = performance.now() + ms
+      while (performance.now() < end) { /* deliberate busy-wait */ }
+    },
   }
   interp.setHost(host)
   installBuiltins(interp, host)
