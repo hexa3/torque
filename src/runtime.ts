@@ -17,10 +17,10 @@ export interface RunResult {
   exitCode: number
 }
 
-const PROGRAM_START_US = Date.now() * 1000
+const PROGRAM_START_US = performance.now() * 1000
 
 function nowUs(): number {
-  return Date.now() * 1000
+  return performance.now() * 1000
 }
 
 function durationSeconds(d: TorqueValue, what: string): number {
