@@ -64,10 +64,16 @@ export async function runProgram(opts: RunOptions): Promise<RunResult> {
 
   const scheduler = new Scheduler(interp, program)
 
+  const problems = await scheduler.buildLoops()
+  if (problems.length > 0) {
+    for (const p of problems) console.error(`[loop] ${p}`)
+    return { exitCode: 1 }
+  }
+
   // ---- go ----
   try {
     await interp.execTopLevel()
-    await scheduler.armAll()
+    scheduler.armAll()
     await interp.callMain()
   } catch (e) {
     scheduler.stopAll()
@@ -75,7 +81,7 @@ export async function runProgram(opts: RunOptions): Promise<RunResult> {
     return { exitCode: 1 }
   }
   scheduler.stopAll()
-  if (program.loops.length > 0) scheduler.printReport()
+  if (scheduler.loops.size > 0) scheduler.printReport()
   return { exitCode: 0 }
 }
 
