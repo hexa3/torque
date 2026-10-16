@@ -53,7 +53,6 @@ export class Scheduler {
       const t = setInterval(async () => {
         const env = new Env(this.interp.globals)
         env.define("tick", tick)
-        console.log("tick!", decl.name, tick)
         tick++
         const t0 = performance.now()
         await this.interp.execStmts(decl.body, env)
