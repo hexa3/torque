@@ -107,8 +107,14 @@ export class ScheduledLoop {
       )
     }
 
-    // Drift-corrected next tick: absolute time, not now + period.
+    // Drift-corrected next tick; resync if we fell hopelessly behind.
     this.nextAtUs += this.periodUs
+    const lateUs = nowUs() - this.nextAtUs
+    if (lateUs > 0) {
+      const missed = Math.floor(lateUs / this.periodUs)
+      if (missed > 0) this.stats.missed += missed
+      this.nextAtUs = nowUs()
+    }
     if (this.running) this.schedule()
   }
 }
