@@ -51,10 +51,17 @@ export class Env {
   }
 }
 
+export interface LoopContext {
+  name: string
+  tick: number
+}
+
 export interface RuntimeHost {
   nowUs(): number
   runFor(d: UnitVal | number): Promise<void>
   spin(d: UnitVal | number): void
+  stopLoop(name?: string): void
+  tickCount(): number
   startTimeUs(): number
 }
 
@@ -62,6 +69,7 @@ export class Interpreter {
   globals = new Env(null)
   fns: Map<string, FnDecl>
   typedSlots = new Map<string, string>() // global var -> declared type
+  currentLoop: LoopContext | null = null
   host: RuntimeHost | null = null
 
   program: Program

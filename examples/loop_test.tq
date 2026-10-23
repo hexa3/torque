@@ -2,7 +2,8 @@ let count = 0
 
 loop counter @ 100hz, deadline: 2ms {
   count += 1
-  if tick % 10 == 0 { print("tick", tick) }
+  if tick % 10 == 0 { print("tick", tick_count()) }
+  if tick == 30 { stop("counter") }
 }
 
 fn main() {

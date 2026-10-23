@@ -80,6 +80,9 @@ export class ScheduledLoop {
     if (!this.running) return
     const t0 = nowUs()
 
+    const ctx = { name: this.decl.name, tick: this.stats.ticks }
+    const prev = this.interp.currentLoop
+    this.interp.currentLoop = ctx
     const env = new Env(this.interp.globals)
     // Loop-scoped implicit variables available to the body.
     env.define("tick", this.stats.ticks)
@@ -92,6 +95,8 @@ export class ScheduledLoop {
         this.disarm()
         return
       }
+    } finally {
+      this.interp.currentLoop = prev
     }
 
     const dtUs = nowUs() - t0
@@ -165,6 +170,11 @@ export class Scheduler {
 
   stopAll() {
     for (const l of this.loops.values()) l.disarm()
+  }
+
+  stop(name?: string) {
+    if (name === undefined) { this.stopAll(); return }
+    this.loops.get(name)?.disarm()
   }
 
   reportLines(): string[] {

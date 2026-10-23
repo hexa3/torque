@@ -58,6 +58,12 @@ export async function runProgram(opts: RunOptions): Promise<RunResult> {
       const end = performance.now() + ms
       while (performance.now() < end) { /* deliberate busy-wait */ }
     },
+    stopLoop: name => scheduler.stop(name),
+    tickCount: () => {
+      const ctx = interp.currentLoop
+      if (ctx === null) throw new Error("runtime error: tick_count() is only valid inside a loop body")
+      return ctx.tick
+    },
   }
   interp.setHost(host)
   installBuiltins(interp, host)
