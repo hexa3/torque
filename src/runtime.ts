@@ -18,6 +18,8 @@ import { isUnitVal, type TorqueValue } from "./values.ts"
 
 export interface RunOptions {
   file: string
+  forSeconds?: number          // hard wall-clock cap (--for DUR)
+  quietReport?: boolean
 }
 
 export interface RunResult {
@@ -110,6 +112,11 @@ export async function runProgram(opts: RunOptions): Promise<RunResult> {
   }
   process.once("SIGINT", onSig)
 
+  if (opts.forSeconds !== undefined) {
+    const t = setTimeout(shutdown, opts.forSeconds * 1000)
+    t.unref?.()
+  }
+
   let exitCode = 0
   try {
     await interp.callMain()
@@ -131,7 +138,7 @@ export async function runProgram(opts: RunOptions): Promise<RunResult> {
 
   await shutdownPromise
 
-  if (scheduler.loops.size > 0) scheduler.printReport()
+  if (!opts.quietReport && scheduler.loops.size > 0) scheduler.printReport()
   return { exitCode }
 }
 
