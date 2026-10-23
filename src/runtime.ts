@@ -1,4 +1,11 @@
-// Runtime: wires parser output to the interpreter and runs the program.
+// Runtime: wires parser output to the interpreter, scheduler and
+// builtins, then runs the program to completion.
+//
+// Lifetime rules:
+//   - If fn main exists, the program runs UNTIL main returns
+//     (main usually calls run_for(...) to control how long loops spin).
+//   - If there is no main, the program runs until SIGINT or until every
+//     loop has been disarmed/stopped.
 
 import fs from "node:fs"
 import { parseSource } from "./front.ts"
@@ -79,16 +86,46 @@ export async function runProgram(opts: RunOptions): Promise<RunResult> {
   // ---- go ----
   try {
     await interp.execTopLevel()
-    scheduler.armAll()
-    await interp.callMain()
   } catch (e) {
-    scheduler.stopAll()
     reportRuntimeError(e)
     return { exitCode: 1 }
   }
-  scheduler.stopAll()
+  scheduler.armAll()
+
+  // Shutdown plumbing.
+  let shutDown = false
+  let resolveShutdown!: () => void
+  const shutdownPromise = new Promise<void>(r => { resolveShutdown = r })
+  const shutdown = (): void => {
+    if (shutDown) return
+    shutDown = true
+    scheduler.stopAll()
+    resolveShutdown()
+  }
+
+  let exitCode = 0
+  try {
+    await interp.callMain()
+    if (program.fns.has("main")) {
+      // main returned -> normal end of program
+      shutdown()
+    } else {
+      // no main: serve until SIGINT or all loops disarmed
+      const waiter = setInterval(() => {
+        if (!scheduler.isAnyRunning()) shutdown()
+      }, 25)
+      waiter.unref?.()
+    }
+  } catch (e) {
+    reportRuntimeError(e)
+    exitCode = 1
+    shutdown()
+  }
+
+  await shutdownPromise
+
   if (scheduler.loops.size > 0) scheduler.printReport()
-  return { exitCode: 0 }
+  return { exitCode }
 }
 
 function reportRuntimeError(e: unknown): void {

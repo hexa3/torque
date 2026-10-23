@@ -1,0 +1,5 @@
+let n = 0
+loop count_up @ 100hz {
+  n += 1
+  if n == 20 { print("done at", n); stop() }
+}
