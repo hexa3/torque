@@ -100,8 +100,15 @@ export async function runProgram(opts: RunOptions): Promise<RunResult> {
     if (shutDown) return
     shutDown = true
     scheduler.stopAll()
+    process.removeListener("SIGINT", onSig)
     resolveShutdown()
   }
+
+  function onSig(): void {
+    console.error("\n[interrupt] shutting down…")
+    shutdown()
+  }
+  process.once("SIGINT", onSig)
 
   let exitCode = 0
   try {
