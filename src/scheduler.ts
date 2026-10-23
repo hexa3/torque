@@ -178,7 +178,7 @@ export class Scheduler {
       let achieved = 0
       if (s.ticks > 1 && s.armedAtMs !== undefined) {
         const wallS = Math.max(((s.disarmedAtMs ?? Date.now()) - s.armedAtMs) / 1000, 1e-6)
-        achieved = s.ticks / wallS
+        achieved = (s.ticks - 1) / wallS
       }
       lines.push(
         [
