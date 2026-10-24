@@ -1,4 +1,9 @@
 // SimBackend: pure-software stand-in for the 3-DOF arm.
+//
+// Model: each joint slews toward its commanded target at a bounded rate
+// (first-order-ish point follower). This gives control loops something
+// genuinely dynamic to chase: commands do not take effect instantly and
+// overshooting controllers will visibly oscillate.
 
 import type { Backend } from "./backend.ts"
 import { vec3, rawUnitVal, type TorqueValue, type Vec3Val } from "../values.ts"
@@ -8,6 +13,8 @@ interface Joint {
   target: number  // radians
 }
 
+const SLEW_RAD_S = Math.PI * 0.9 // rad/s max joint speed (~162 deg/s)
+
 export class SimBackend implements Backend {
   readonly kind = "sim"
   private joints: Joint[] = [
@@ -15,12 +22,18 @@ export class SimBackend implements Backend {
     { angle: 0, target: 0 },
     { angle: 0, target: 0 },
   ]
+  private lastAdvanceUs = 0
+  private startedAtUs = 0
 
-  async start(): Promise<void> {}
+  async start(): Promise<void> {
+    this.startedAtUs = nowUs()
+    this.lastAdvanceUs = this.startedAtUs
+  }
 
   async stop(): Promise<void> {}
 
   read(channel: string): TorqueValue {
+    this.advance()
     if (channel === "angles") return this.anglesVec()
     throw new Error(`sim backend: unknown read channel '${channel}' (try "angles")`)
   }
@@ -30,9 +43,23 @@ export class SimBackend implements Backend {
       throw new Error(`sim backend: unknown write channel '${channel}' (try "targets")`)
     }
     const v = value as Vec3Val
-    this.joints[0].angle = v.x.canon
-    this.joints[1].angle = v.y.canon
-    this.joints[2].angle = v.z.canon
+    this.advance()
+    this.joints[0].target = clampRad(v.x.canon)
+    this.joints[1].target = clampRad(v.y.canon)
+    this.joints[2].target = clampRad(v.z.canon)
+  }
+
+  /** Move joints toward targets by as much as wall-clock time allows. */
+  private advance() {
+    const t = nowUs()
+    let dtS = (t - this.lastAdvanceUs) / 1e6
+    this.lastAdvanceUs = t
+    if (dtS <= 0) return
+    for (const j of this.joints) {
+      const delta = j.target - j.angle
+      const step = Math.sign(delta) * Math.min(Math.abs(delta), SLEW_RAD_S * dtS)
+      j.angle += step
+    }
   }
 
   private jointAngle(i: number): TorqueValue {
@@ -46,4 +73,13 @@ export class SimBackend implements Backend {
       this.jointAngle(2),
     )
   }
+}
+
+function clampRad(r: number): number {
+  const lim = Math.PI
+  return Math.max(-lim, Math.min(lim, r))
+}
+
+function nowUs(): number {
+  return performance.now() * 1000
 }
