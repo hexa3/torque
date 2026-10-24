@@ -3,8 +3,8 @@
 // Each armed loop gets a drift-corrected timer chain: the next tick is
 // scheduled at an absolute deadline (period * k), not "now + period", so
 // ticks do not accumulate jitter. Every tick's execution time is measured;
-// if it exceeds the declared deadline, a warning is emitted and the overrun
-// is counted. A final report summarizes determinism.
+// if it exceeds the declared deadline, a throttled warning is emitted and
+// the overrun is counted. A final report summarizes determinism.
 
 import type { LoopDecl } from "./ast.ts"
 import type { Interpreter } from "./interpreter.ts"
@@ -32,6 +32,7 @@ export class ScheduledLoop {
   readonly deadlineUs: number
   stats: LoopStats
   running = false
+  private lastWarnAtMs = 0
   readonly decl: LoopDecl
   private interp: Interpreter
   private onFatal: (loopName: string, err: Error) => void
@@ -106,10 +107,14 @@ export class ScheduledLoop {
 
     if (dtUs > this.deadlineUs) {
       this.stats.overruns++
-      console.error(
-        `[overrun] loop '${this.decl.name}' tick took ${Math.round(dtUs)}us ` +
-        `(deadline ${Math.round(this.deadlineUs)}us) — ${this.stats.overruns} overrun(s) so far`,
-      )
+      const wall = Date.now()
+      if (wall - this.lastWarnAtMs > 250) {
+        this.lastWarnAtMs = wall
+        console.error(
+          `[overrun] loop '${this.decl.name}' tick took ${Math.round(dtUs)}us ` +
+          `(deadline ${Math.round(this.deadlineUs)}us) — ${this.stats.overruns} overrun(s) so far`,
+        )
+      }
     }
 
     // Drift-corrected next tick; resync if we fell hopelessly behind.
