@@ -60,6 +60,8 @@ export interface RuntimeHost {
   nowUs(): number
   runFor(d: UnitVal | number): Promise<void>
   spin(d: UnitVal | number): void
+  read(channel: string): TorqueValue
+  write(channel: string, value: TorqueValue): void
   stopLoop(name?: string): void
   tickCount(): number
   startTimeUs(): number

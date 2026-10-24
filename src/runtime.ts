@@ -71,6 +71,8 @@ export async function runProgram(opts: RunOptions): Promise<RunResult> {
       const end = performance.now() + ms
       while (performance.now() < end) { /* deliberate busy-wait */ }
     },
+    read: ch => backend.read(ch),
+    write: (ch, v) => backend.write(ch, v),
     stopLoop: name => scheduler.stop(name),
     tickCount: () => {
       const ctx = interp.currentLoop

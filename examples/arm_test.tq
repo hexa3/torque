@@ -1,0 +1,4 @@
+fn main() {
+  write("targets", vec3(10deg, 20deg, 30deg))
+  print("angles", read("angles"))
+}

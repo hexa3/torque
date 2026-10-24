@@ -119,6 +119,17 @@ export function installBuiltins(interp: Interpreter, host: NonNullable<Interpret
     return null
   })
 
+  // ---- backend I/O ----
+  def("read", args => {
+    if (typeof args[0] !== "string") throw new Error("type error: read(channel: String)")
+    return host.read(args[0])
+  })
+  def("write", args => {
+    if (typeof args[0] !== "string") throw new Error("type error: write(channel: String, value)")
+    host.write(args[0], args[1])
+    return null
+  })
+
   // ---- geometry ----
   def("vec3", args => {
     if (args.length !== 3) throw new Error("type error: vec3(x, y, z)")
