@@ -14,6 +14,8 @@ import { Interpreter, registerUnitNames, type RuntimeHost } from "./interpreter.
 import { UNITS } from "./units.ts"
 import { installBuiltins } from "./builtins.ts"
 import { Scheduler } from "./scheduler.ts"
+import { SimBackend } from "./backends/sim.ts"
+import type { Backend } from "./backends/backend.ts"
 import { isUnitVal, type TorqueValue } from "./values.ts"
 
 export interface RunOptions {
@@ -58,6 +60,8 @@ export async function runProgram(opts: RunOptions): Promise<RunResult> {
   const interp = new Interpreter(program)
   registerUnitNames(Object.keys(UNITS))
 
+  const backend: Backend = new SimBackend()
+
   const host: RuntimeHost = {
     nowUs,
     startTimeUs: () => PROGRAM_START_US,
@@ -86,6 +90,8 @@ export async function runProgram(opts: RunOptions): Promise<RunResult> {
   }
 
   // ---- go ----
+  await backend.start()
+
   try {
     await interp.execTopLevel()
   } catch (e) {
@@ -137,6 +143,7 @@ export async function runProgram(opts: RunOptions): Promise<RunResult> {
   }
 
   await shutdownPromise
+  await backend.stop()
 
   if (!opts.quietReport && scheduler.loops.size > 0) scheduler.printReport()
   return { exitCode }
