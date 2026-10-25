@@ -55,6 +55,7 @@ export class SimBackend implements Backend {
     let dtS = (t - this.lastAdvanceUs) / 1e6
     this.lastAdvanceUs = t
     if (dtS <= 0) return
+    if (dtS > 0.25) dtS = 0.25 // cap catch-up after long pauses
     for (const j of this.joints) {
       const delta = j.target - j.angle
       const step = Math.sign(delta) * Math.min(Math.abs(delta), SLEW_RAD_S * dtS)
