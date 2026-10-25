@@ -6,7 +6,7 @@
 // overshooting controllers will visibly oscillate.
 
 import type { Backend } from "./backend.ts"
-import { vec3, rawUnitVal, type TorqueValue, type Vec3Val } from "../values.ts"
+import { vec3, isVec3, isUnitVal, rawUnitVal, type TorqueValue, type Vec3Val } from "../values.ts"
 
 interface Joint {
   angle: number   // radians
@@ -42,7 +42,19 @@ export class SimBackend implements Backend {
     if (channel !== "targets") {
       throw new Error(`sim backend: unknown write channel '${channel}' (try "targets")`)
     }
-    const v = value as Vec3Val
+    let v: Vec3Val
+    if (isVec3(value)) {
+      v = value
+    } else if (Array.isArray(value) && value.length === 3 && value.every(isUnitVal)) {
+      v = vec3(value[0], value[1], value[2])
+    } else {
+      throw new Error('sim backend: write("targets", ...) expects a Vec3 of Angles')
+    }
+    for (const c of [v.x, v.y, v.z]) {
+      if (!isUnitVal(c) || c.key !== "A1") {
+        throw new Error('sim backend: write("targets", ...) expects a Vec3 of Angles')
+      }
+    }
     this.advance()
     this.joints[0].target = clampRad(v.x.canon)
     this.joints[1].target = clampRad(v.y.canon)
