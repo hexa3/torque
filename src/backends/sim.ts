@@ -4,6 +4,8 @@
 // (first-order-ish point follower). This gives control loops something
 // genuinely dynamic to chase: commands do not take effect instantly and
 // overshooting controllers will visibly oscillate.
+//
+// Channels match the serial backend (coming), so one .tq source drives either.
 
 import type { Backend } from "./backend.ts"
 import { vec3, isVec3, isUnitVal, rawUnitVal, type TorqueValue, type Vec3Val } from "../values.ts"
@@ -24,6 +26,8 @@ export class SimBackend implements Backend {
   ]
   private lastAdvanceUs = 0
   private startedAtUs = 0
+  noiseStddevDeg = 0
+  writes = 0
 
   async start(): Promise<void> {
     this.startedAtUs = nowUs()
@@ -63,6 +67,7 @@ export class SimBackend implements Backend {
     this.joints[0].target = clampRad(v.x.canon)
     this.joints[1].target = clampRad(v.y.canon)
     this.joints[2].target = clampRad(v.z.canon)
+    this.writes++
   }
 
   /** Move joints toward targets by as much as wall-clock time allows. */
@@ -80,7 +85,11 @@ export class SimBackend implements Backend {
   }
 
   private jointAngle(i: number): TorqueValue {
-    return rawUnitVal(this.joints[i].angle, { A: 1 })
+    let a = this.joints[i].angle
+    if (this.noiseStddevDeg > 0) {
+      a += gaussian() * (this.noiseStddevDeg * Math.PI / 180)
+    }
+    return rawUnitVal(a, { A: 1 })
   }
 
   private anglesVec(): Vec3Val {
@@ -95,6 +104,14 @@ export class SimBackend implements Backend {
 function clampRad(r: number): number {
   const lim = Math.PI
   return Math.max(-lim, Math.min(lim, r))
+}
+
+function gaussian(): number {
+  // Box-Muller
+  let u = 0, v = 0
+  while (u === 0) u = Math.random()
+  while (v === 0) v = Math.random()
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v)
 }
 
 function nowUs(): number {
