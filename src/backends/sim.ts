@@ -35,6 +35,10 @@ export class SimBackend implements Backend {
   read(channel: string): TorqueValue {
     this.advance()
     if (channel === "angles") return this.anglesVec()
+    if (/^angle[0-2]$/.test(channel)) {
+      const i = Number(channel.slice(5))
+      return this.jointAngle(i)
+    }
     throw new Error(`sim backend: unknown read channel '${channel}' (try "angles")`)
   }
 

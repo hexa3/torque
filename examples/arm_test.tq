@@ -3,4 +3,5 @@ fn main() {
   print("angles", read("angles").x.to(deg))
   run_for(300ms)
   print("angles", read("angles").x.to(deg))
+  print(read("angle2"))
 }
