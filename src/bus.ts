@@ -36,6 +36,7 @@ export class Bus {
   }
 
   publish(path: string, value: TorqueValue): void {
+    console.log("[bus]", path, value)
     this.published++
     const subs = this.subs.get(path)
     if (!subs || subs.length === 0) return
