@@ -97,6 +97,9 @@ export async function runProgram(opts: RunOptions): Promise<RunResult> {
   // ---- topics & handlers ----
   for (const t of program.topics) bus.declare(t)
   for (const h of program.ons) {
+    if (!bus.topics.has(h.path)) {
+      console.error(`[bus] warning: handler for undeclared topic /${h.path}`)
+    }
     bus.subscribe({
       path: h.path,
       subscriber: `on /${h.path}`,
