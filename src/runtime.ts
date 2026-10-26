@@ -75,6 +75,7 @@ export async function runProgram(opts: RunOptions): Promise<RunResult> {
     },
     read: ch => backend.read(ch),
     write: (ch, v) => backend.write(ch, v),
+    publish: (path, v) => bus.publish(path, v),
     stopLoop: name => scheduler.stop(name),
     tickCount: () => {
       const ctx = interp.currentLoop

@@ -62,6 +62,7 @@ export interface RuntimeHost {
   spin(d: UnitVal | number): void
   read(channel: string): TorqueValue
   write(channel: string, value: TorqueValue): void
+  publish(path: string, value: TorqueValue): void
   stopLoop(name?: string): void
   tickCount(): number
   startTimeUs(): number
@@ -244,6 +245,7 @@ export class Interpreter {
       case "bool": return e.value
       case "nil": return null
       case "ident": return env.get(e.name)
+      case "topicref": return "/" + e.path
       case "unary": {
         const v = await this.evalExpr(e.expr, env)
         if (e.op === "-") {

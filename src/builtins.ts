@@ -119,7 +119,7 @@ export function installBuiltins(interp: Interpreter, host: NonNullable<Interpret
     return null
   })
 
-  // ---- backend I/O ----
+  // ---- backend I/O & pub/sub ----
   def("read", args => {
     if (typeof args[0] !== "string") throw new Error("type error: read(channel: String)")
     return host.read(args[0])
@@ -127,6 +127,13 @@ export function installBuiltins(interp: Interpreter, host: NonNullable<Interpret
   def("write", args => {
     if (typeof args[0] !== "string") throw new Error("type error: write(channel: String, value)")
     host.write(args[0], args[1])
+    return null
+  })
+  def("publish", args => {
+    let path = args[0]
+    if (typeof path !== "string") throw new Error("type error: publish(/topic, value)")
+    if (!path.startsWith("/")) throw new Error("type error: topic paths start with '/'")
+    host.publish(path.slice(1), args[1])
     return null
   })
 
