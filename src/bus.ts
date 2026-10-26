@@ -2,6 +2,7 @@
 // subscribers. No external broker required.
 
 import type { TopicDecl } from "./ast.ts"
+import { checkType } from "./types.ts"
 import type { TorqueValue } from "./values.ts"
 
 export interface Subscription {
@@ -38,6 +39,15 @@ export class Bus {
   publish(path: string, value: TorqueValue): void {
     console.log("[bus]", path, value)
     this.published++
+    const decl = this.topics.get(path)
+    if (decl) {
+      // Payload dimension/type check against the declaration.
+      try {
+        value = checkType(decl.typeName, value, `payload of /${path}`)
+      } catch (e) {
+        throw new Error(`publish(/${path}) rejected: ${(e as Error).message}`)
+      }
+    }
     const subs = this.subs.get(path)
     if (!subs || subs.length === 0) return
     for (const q of subs) {
