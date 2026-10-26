@@ -10,10 +10,11 @@
 import fs from "node:fs"
 import { parseSource } from "./front.ts"
 import type { Program } from "./ast.ts"
-import { Interpreter, registerUnitNames, type RuntimeHost } from "./interpreter.ts"
+import { Interpreter, Env, registerUnitNames, type RuntimeHost } from "./interpreter.ts"
 import { UNITS } from "./units.ts"
 import { installBuiltins } from "./builtins.ts"
 import { Scheduler } from "./scheduler.ts"
+import { Bus } from "./bus.ts"
 import { SimBackend } from "./backends/sim.ts"
 import type { Backend } from "./backends/backend.ts"
 import { isUnitVal, type TorqueValue } from "./values.ts"
@@ -59,6 +60,7 @@ export async function runProgram(opts: RunOptions): Promise<RunResult> {
   // ---- construct runtime pieces ----
   const interp = new Interpreter(program)
   registerUnitNames(Object.keys(UNITS))
+  const bus = new Bus()
 
   const backend: Backend = new SimBackend()
 
@@ -89,6 +91,20 @@ export async function runProgram(opts: RunOptions): Promise<RunResult> {
   if (problems.length > 0) {
     for (const p of problems) console.error(`[loop] ${p}`)
     return { exitCode: 1 }
+  }
+
+  // ---- topics & handlers ----
+  for (const t of program.topics) bus.declare(t)
+  for (const h of program.ons) {
+    bus.subscribe({
+      path: h.path,
+      subscriber: `on /${h.path}`,
+      deliver: async msg => {
+        const env = new Env(interp.globals)
+        env.define(h.varName, msg)
+        await interp.execStmts(h.body, env)
+      },
+    })
   }
 
   // ---- go ----
