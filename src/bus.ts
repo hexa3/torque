@@ -1,5 +1,5 @@
-// In-process message bus: topics with typed payloads and queued
-// subscribers. No external broker required.
+// In-process message bus: topics with typed payloads, queued subscribers,
+// serialized handler dispatch per subscriber. No external broker required.
 
 import type { TopicDecl } from "./ast.ts"
 import { checkType } from "./types.ts"
@@ -65,12 +65,22 @@ export class Bus {
   private pump(q: SubQueue) {
     if (q.draining) return
     q.draining = true
-    setImmediate(async () => {
-      while (q.queue.length > 0) {
+    const step = (): void => {
+      // Drain at most a few messages per event-loop turn to avoid starving timers.
+      let n = 0
+      while (q.queue.length > 0 && n < 4) {
         const m = q.queue.shift()!
-        await q.sub.deliver(m)
+        n++
+        q.sub.deliver(m).catch(err => {
+          console.error(`[bus] handler for /${q.sub.path} failed: ${err.message}`)
+        })
       }
-      q.draining = false
-    })
+      if (q.queue.length > 0) {
+        setImmediate(step)
+      } else {
+        q.draining = false
+      }
+    }
+    setImmediate(step)
   }
 }
