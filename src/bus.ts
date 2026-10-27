@@ -37,7 +37,6 @@ export class Bus {
   }
 
   publish(path: string, value: TorqueValue): void {
-    console.log("[bus]", path, value)
     this.published++
     const decl = this.topics.get(path)
     if (decl) {
