@@ -52,6 +52,11 @@ export class Bus {
     if (!subs || subs.length === 0) return
     for (const q of subs) {
       q.received++
+      // Backpressure: bound queue so a slow consumer cannot grow memory.
+      if (q.queue.length >= 64) {
+        q.queue.shift()
+        q.dropped++
+      }
       q.queue.push(value)
       this.pump(q)
     }
