@@ -118,6 +118,7 @@ export async function runProgram(opts: RunOptions): Promise<RunResult> {
     await interp.execTopLevel()
   } catch (e) {
     reportRuntimeError(e)
+    try { await backend.stop() } catch { /* ignore */ }
     return { exitCode: 1 }
   }
   scheduler.armAll()
@@ -165,7 +166,7 @@ export async function runProgram(opts: RunOptions): Promise<RunResult> {
   }
 
   await shutdownPromise
-  await backend.stop()
+  try { await backend.stop() } catch { /* ignore */ }
 
   if (!opts.quietReport && scheduler.loops.size > 0) scheduler.printReport()
   return { exitCode }
