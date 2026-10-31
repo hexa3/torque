@@ -8,6 +8,16 @@ export interface SerialBackendOptions {
   path?: string
 }
 
+export const PULSE_MIN_US = 500
+export const PULSE_MAX_US = 2500
+
+export function angleToPulseUs(angleRad: number): number {
+  // [-pi, +pi] -> [PULSE_MIN_US, PULSE_MAX_US]
+  const frac = angleRad / Math.PI
+  const clamped = Math.max(-1, Math.min(1, frac))
+  return Math.round(PULSE_MIN_US + ((clamped + 1) / 2) * (PULSE_MAX_US - PULSE_MIN_US))
+}
+
 export class SerialBackend implements Backend {
   readonly kind = "serial"
   private fd: number | null = null
@@ -60,7 +70,7 @@ export class SerialBackend implements Backend {
     for (let i = 0; i < 3; i++) {
       const rad = comps[i].canon
       this.targetAngles[i] = rad
-      this.send(`T ${i} ${Math.round(rad * 180 / Math.PI)}\n`)
+      this.send(`T ${i} ${angleToPulseUs(rad)}\n`)
     }
   }
 
