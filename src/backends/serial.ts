@@ -1,4 +1,10 @@
-// SerialBackend: drives a real (or virtual) serial port.
+// SerialBackend: drives a real (or virtual) serial port with the
+// Torque/PCA9685 line protocol:
+//
+//   -> "T <channel> <pulse_us>\n"   command servo pulse on PCA9685 channel
+//   <- "A <channel> <angle_cdeg>\n" optional feedback (centi-degrees)
+//
+// Angles map to pulses over [-90deg, +90deg] -> [500us, 2500us].
 
 import fs from "node:fs"
 import type { Backend } from "./backend.ts"
