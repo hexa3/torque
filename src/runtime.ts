@@ -16,11 +16,14 @@ import { installBuiltins } from "./builtins.ts"
 import { Scheduler } from "./scheduler.ts"
 import { Bus } from "./bus.ts"
 import { SimBackend } from "./backends/sim.ts"
+import { SerialBackend } from "./backends/serial.ts"
 import type { Backend } from "./backends/backend.ts"
 import { isUnitVal, type TorqueValue } from "./values.ts"
 
 export interface RunOptions {
   file: string
+  backend: "sim" | "serial"
+  port?: string
   forSeconds?: number          // hard wall-clock cap (--for DUR)
   quietReport?: boolean
 }
@@ -62,7 +65,9 @@ export async function runProgram(opts: RunOptions): Promise<RunResult> {
   registerUnitNames(Object.keys(UNITS))
   const bus = new Bus()
 
-  const backend: Backend = new SimBackend()
+  const backend: Backend = opts.backend === "serial"
+    ? new SerialBackend({ path: opts.port })
+    : new SimBackend()
 
   const host: RuntimeHost = {
     nowUs,

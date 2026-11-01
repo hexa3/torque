@@ -3,6 +3,8 @@
 //   torque run   FILE.tq [options]   execute a program
 //
 // Options for `run`:
+//   --backend sim|serial   execution backend (default sim)
+//   --port PATH            serial device path (e.g. /dev/ttyUSB0 or a socat PTY)
 //   --for DUR              hard wall-clock cap (e.g. 2s, 500ms)
 //   --quiet                suppress the final loop report
 
@@ -12,13 +14,16 @@ function usage(exitCode: number): never {
   console.log(`Torque — real-time robotics control language
 
 usage:
-  torque run FILE.tq [--for 2s] [--quiet]`)
+  torque run FILE.tq [--backend sim|serial] [--port /dev/ttyUSB0]
+                     [--for 2s] [--quiet]`)
   process.exit(exitCode)
 }
 
 interface ParsedArgs {
   command: string
   file?: string
+  backend: "sim" | "serial"
+  port?: string
   forSeconds?: number
   quiet: boolean
 }
@@ -28,11 +33,20 @@ const command = args[0]
 
 if (!command || command === "-h" || command === "--help" || command === "help") usage(0)
 
-const opts: ParsedArgs = { command, quiet: false }
+const opts: ParsedArgs = { command, backend: "sim", quiet: false }
 
 for (let i = 1; i < args.length; i++) {
   const a = args[i]
-  if (a === "--for") {
+  if (a === "--backend") {
+    const v = args[++i]
+    if (v !== "sim" && v !== "serial") {
+      console.error(`--backend must be 'sim' or 'serial', got '${v}'`)
+      process.exit(1)
+    }
+    opts.backend = v
+  } else if (a === "--port") {
+    opts.port = args[++i]
+  } else if (a === "--for") {
     const v = args[++i]
     const m = /^([\d.]+)(ms|us|s|m)?$/.exec(v ?? "")
     if (!m) { console.error(`bad --for duration '${v}'`); process.exit(1) }
@@ -60,6 +74,8 @@ async function main() {
     case "run": {
       const result = await runProgram({
         file: opts.file!,
+        backend: opts.backend,
+        port: opts.port,
         forSeconds: opts.forSeconds,
         quietReport: opts.quiet,
       })
