@@ -11,11 +11,13 @@
 // is stated honestly — no invented sensor data.
 
 import fs from "node:fs"
+import { spawnSync } from "node:child_process"
 import type { Backend } from "./backend.ts"
 import { vec3, isVec3, rawUnitVal, type TorqueValue, type UnitVal } from "../values.ts"
 
 export interface SerialBackendOptions {
   path?: string
+  baud?: number
 }
 
 export const PULSE_MIN_US = 500
@@ -37,12 +39,14 @@ export class SerialBackend implements Backend {
   readonly kind = "serial"
   private fd: number | null = null
   private path: string
+  private baud: number
   private targetAngles: number[] = [0, 0, 0]
   private feedbackAngles: Array<number | null> = [null, null, null]
   private rxBuf = ""
 
   constructor(opts: SerialBackendOptions = {}) {
     this.path = opts.path ?? "/dev/ttyACM0"
+    this.baud = opts.baud ?? 115200
   }
 
   async start(): Promise<void> {
@@ -58,6 +62,11 @@ export class SerialBackend implements Backend {
       )
     }
     this.fd = fd
+    try {
+      // Best-effort raw-mode config; harmless if it fails (e.g. regular files,
+      // ptys already configured).
+      spawnSync("stty", ["-F", this.path, String(this.baud), "raw", "-echo"], { stdio: "ignore" })
+    } catch { /* ignore */ }
     // Reader: poll the fd for feedback lines.
     const pump = (): void => {
       if (this.fd === null) return
