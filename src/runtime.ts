@@ -117,7 +117,12 @@ export async function runProgram(opts: RunOptions): Promise<RunResult> {
   }
 
   // ---- go ----
-  await backend.start()
+  try {
+    await backend.start()
+  } catch (e) {
+    console.error(`torque: ${(e as Error).message}`)
+    return { exitCode: 1 }
+  }
 
   try {
     await interp.execTopLevel()
