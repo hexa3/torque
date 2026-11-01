@@ -5,10 +5,14 @@
 //   <- "A <channel> <angle_cdeg>\n" optional feedback (centi-degrees)
 //
 // Angles map to pulses over [-90deg, +90deg] -> [500us, 2500us].
+//
+// If the device streams `A` feedback lines, read("angles") returns them;
+// otherwise it returns the last commanded targets (open-loop echo), which
+// is stated honestly — no invented sensor data.
 
 import fs from "node:fs"
 import type { Backend } from "./backend.ts"
-import { vec3, isVec3, rawUnitVal, type TorqueValue } from "../values.ts"
+import { vec3, isVec3, rawUnitVal, type TorqueValue, type UnitVal } from "../values.ts"
 
 export interface SerialBackendOptions {
   path?: string
@@ -29,6 +33,8 @@ export class SerialBackend implements Backend {
   private fd: number | null = null
   private path: string
   private targetAngles: number[] = [0, 0, 0]
+  private feedbackAngles: Array<number | null> = [null, null, null]
+  private rxBuf = ""
 
   constructor(opts: SerialBackendOptions = {}) {
     this.path = opts.path ?? "/dev/ttyACM0"
@@ -47,6 +53,28 @@ export class SerialBackend implements Backend {
       )
     }
     this.fd = fd
+    // Reader: poll the fd for feedback lines.
+    const pump = (): void => {
+      if (this.fd === null) return
+      const buf = Buffer.alloc(256)
+      let n = 0
+      try {
+        n = fs.readSync(this.fd, buf, 0, buf.length, null)
+      } catch {
+        n = 0 // EAGAIN etc. — nothing available right now
+      }
+      if (n > 0) {
+        this.rxBuf += buf.toString("utf8", 0, n)
+        let idx: number
+        while ((idx = this.rxBuf.indexOf("\n")) >= 0) {
+          const line = this.rxBuf.slice(0, idx).trim()
+          this.rxBuf = this.rxBuf.slice(idx + 1)
+          if (line) this.handleLine(line)
+        }
+      }
+      setTimeout(pump, 20)
+    }
+    setTimeout(pump, 20)
   }
 
   async stop(): Promise<void> {
@@ -58,13 +86,14 @@ export class SerialBackend implements Backend {
 
   read(channel: string): TorqueValue {
     if (channel === "angles") {
-      return vec3(
-        rawUnitVal(this.targetAngles[0], { A: 1 }),
-        rawUnitVal(this.targetAngles[1], { A: 1 }),
-        rawUnitVal(this.targetAngles[2], { A: 1 }),
-      )
+      return vec3(this.angleOf(0), this.angleOf(1), this.angleOf(2))
     }
     throw new Error(`serial backend: unknown read channel '${channel}'`)
+  }
+
+  private angleOf(i: number): UnitVal {
+    const a = this.feedbackAngles[i] ?? this.targetAngles[i]
+    return rawUnitVal(a, { A: 1 })
   }
 
   write(channel: string, value: TorqueValue): void {
@@ -83,6 +112,16 @@ export class SerialBackend implements Backend {
   private send(s: string): void {
     if (this.fd !== null) {
       fs.writeSync(this.fd, s)
+    }
+  }
+
+  /** Handle one protocol line from the device ("A <ch> <cdeg>" feedback). */
+  handleLine(line: string): void {
+    const m = /^A\s+(\d+)\s+(-?\d+)/.exec(line.trim())
+    if (!m) return
+    const ch = Number(m[1])
+    if (ch < 3) {
+      this.feedbackAngles[ch] = Number(m[2]) / 100 * (Math.PI / 180)
     }
   }
 }
