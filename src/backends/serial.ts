@@ -22,10 +22,15 @@ export const PULSE_MIN_US = 500
 export const PULSE_MAX_US = 2500
 
 export function angleToPulseUs(angleRad: number): number {
-  // [-pi, +pi] -> [PULSE_MIN_US, PULSE_MAX_US]
-  const frac = angleRad / Math.PI
+  // [-pi/2, +pi/2] -> [PULSE_MIN_US, PULSE_MAX_US]
+  const frac = angleRad / (Math.PI / 2)
   const clamped = Math.max(-1, Math.min(1, frac))
   return Math.round(PULSE_MIN_US + ((clamped + 1) / 2) * (PULSE_MAX_US - PULSE_MIN_US))
+}
+
+export function pulseUsToAngle(pulseUs: number): number {
+  const frac = ((pulseUs - PULSE_MIN_US) / (PULSE_MAX_US - PULSE_MIN_US)) * 2 - 1
+  return Math.max(-Math.PI / 2, Math.min(Math.PI / 2, frac * (Math.PI / 2)))
 }
 
 export class SerialBackend implements Backend {
