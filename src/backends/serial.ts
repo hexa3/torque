@@ -13,11 +13,12 @@
 import fs from "node:fs"
 import { spawnSync } from "node:child_process"
 import type { Backend } from "./backend.ts"
-import { vec3, isVec3, rawUnitVal, type TorqueValue, type UnitVal } from "../values.ts"
+import { vec3, isVec3, isUnitVal, rawUnitVal, type TorqueValue, type Vec3Val, type UnitVal } from "../values.ts"
 
 export interface SerialBackendOptions {
   path?: string
   baud?: number
+  joints?: number
 }
 
 export const PULSE_MIN_US = 500
@@ -40,13 +41,17 @@ export class SerialBackend implements Backend {
   private fd: number | null = null
   private path: string
   private baud: number
-  private targetAngles: number[] = [0, 0, 0]
-  private feedbackAngles: Array<number | null> = [null, null, null]
+  private nJoints: number
+  private targetAngles: number[] = []
+  private feedbackAngles: Array<number | null> = []
   private rxBuf = ""
 
   constructor(opts: SerialBackendOptions = {}) {
     this.path = opts.path ?? "/dev/ttyACM0"
     this.baud = opts.baud ?? 115200
+    this.nJoints = opts.joints ?? 3
+    this.targetAngles = new Array(this.nJoints).fill(0)
+    this.feedbackAngles = new Array(this.nJoints).fill(null)
   }
 
   async start(): Promise<void> {
@@ -100,8 +105,15 @@ export class SerialBackend implements Backend {
 
   read(channel: string): TorqueValue {
     if (channel === "angles") {
-      return vec3(this.angleOf(0), this.angleOf(1), this.angleOf(2))
+      const parts = []
+      for (let i = 0; i < this.nJoints; i++) parts.push(this.angleOf(i))
+      // 3 joints keep the Vec3<Angle> shape programs expect; other counts
+      // come back as a plain array of Angles.
+      if (this.nJoints === 3) return vec3(parts[0], parts[1], parts[2])
+      return parts
     }
+    const m = /^angle([0-9]+)$/.exec(channel)
+    if (m && Number(m[1]) < this.nJoints) return this.angleOf(Number(m[1]))
     throw new Error(`serial backend: unknown read channel '${channel}'`)
   }
 
@@ -114,13 +126,27 @@ export class SerialBackend implements Backend {
     if (channel !== "targets") {
       throw new Error(`serial backend: unknown write channel '${channel}' (try "targets")`)
     }
-    if (!isVec3(value)) throw new Error('serial backend: write("targets", ...) expects a Vec3 of Angles')
-    const comps = [value.x, value.y, value.z]
-    for (let i = 0; i < 3; i++) {
-      const rad = comps[i].canon
+    let comps: TorqueValue[]
+    if (isVec3(value)) {
+      if (!this.anglesOk(value)) throw new Error('serial backend: write("targets", ...) expects a Vec3 of Angles')
+      comps = [value.x, value.y, value.z]
+    } else if (Array.isArray(value)) {
+      comps = value
+    } else {
+      throw new Error('serial backend: write("targets", ...) expects a Vec3 of Angles')
+    }
+    if (comps.length !== this.nJoints || !comps.every(c => isUnitVal(c) && c.key === "A1")) {
+      throw new Error(`serial backend: expected ${this.nJoints} joint angles`)
+    }
+    for (let i = 0; i < this.nJoints; i++) {
+      const rad = (comps[i] as { canon: number }).canon
       this.targetAngles[i] = rad
       this.send(`T ${i} ${angleToPulseUs(rad)}\n`)
     }
+  }
+
+  private anglesOk(v: Vec3Val): boolean {
+    return [v.x, v.y, v.z].every(c => isUnitVal(c) && c.key === "A1")
   }
 
   private send(s: string): void {
@@ -134,7 +160,7 @@ export class SerialBackend implements Backend {
     const m = /^A\s+(\d+)\s+(-?\d+)/.exec(line.trim())
     if (!m) return
     const ch = Number(m[1])
-    if (ch < 3) {
+    if (ch < this.nJoints) {
       this.feedbackAngles[ch] = Number(m[2]) / 100 * (Math.PI / 180)
     }
   }
