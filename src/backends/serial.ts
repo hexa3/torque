@@ -9,16 +9,26 @@
 // If the device streams `A` feedback lines, read("angles") returns them;
 // otherwise it returns the last commanded targets (open-loop echo), which
 // is stated honestly — no invented sensor data.
+//
+// Transport is injectable so the same code paths can run against an
+// in-memory or loopback-socket transport instead of /dev/tty*.
 
 import fs from "node:fs"
 import { spawnSync } from "node:child_process"
 import type { Backend } from "./backend.ts"
 import { vec3, isVec3, isUnitVal, rawUnitVal, type TorqueValue, type Vec3Val, type UnitVal } from "../values.ts"
 
+export interface SerialTransport {
+  write(bytes: string): void
+  onData(cb: (line: string) => void): void
+  close(): void
+}
+
 export interface SerialBackendOptions {
   path?: string
   baud?: number
   joints?: number
+  transport?: SerialTransport   // overrides path
 }
 
 export const PULSE_MIN_US = 500
@@ -42,6 +52,7 @@ export class SerialBackend implements Backend {
   private path: string
   private baud: number
   private nJoints: number
+  private transport: SerialTransport | null
   private targetAngles: number[] = []
   private feedbackAngles: Array<number | null> = []
   private rxBuf = ""
@@ -50,11 +61,16 @@ export class SerialBackend implements Backend {
     this.path = opts.path ?? "/dev/ttyACM0"
     this.baud = opts.baud ?? 115200
     this.nJoints = opts.joints ?? 3
+    this.transport = opts.transport ?? null
     this.targetAngles = new Array(this.nJoints).fill(0)
     this.feedbackAngles = new Array(this.nJoints).fill(null)
   }
 
   async start(): Promise<void> {
+    if (this.transport !== null) {
+      this.transport.onData(line => this.handleLine(line))
+      return
+    }
     let fd: number
     try {
       // O_NONBLOCK is essential: a blocking TTY read would freeze the
@@ -101,6 +117,7 @@ export class SerialBackend implements Backend {
       try { fs.closeSync(this.fd) } catch { /* ignore */ }
       this.fd = null
     }
+    this.transport?.close()
   }
 
   read(channel: string): TorqueValue {
@@ -150,6 +167,10 @@ export class SerialBackend implements Backend {
   }
 
   private send(s: string): void {
+    if (this.transport !== null) {
+      this.transport.write(s)
+      return
+    }
     if (this.fd !== null) {
       fs.writeSync(this.fd, s)
     }
