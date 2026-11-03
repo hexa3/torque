@@ -2,6 +2,8 @@
 // Implements the wire protocol Torque's SerialBackend speaks:
 //
 //   receives:  "T <channel> <pulse_us>\n"   -> set servo pulse
+//   sends:     "A <channel> <angle_cdeg>\n" -> feedback (here: commanded
+//               position slewed toward target, standing in for encoders)
 //
 // Wiring: PCA9685 VCC->5V, GND->GND, SDA->A4, SCL->A5 (Uno), servos on
 // channels 0..2. Upload, then:
@@ -19,6 +21,8 @@ const int PULSE_MAX = 2500;   // us at +90 deg
 float curDeg[N_JOINTS]  = {0, 0, 0};
 float tgtDeg[N_JOINTS]  = {0, 0, 0};
 
+unsigned long lastStepMs = 0;
+unsigned long lastReportMs = 0;
 String rxBuf = "";
 
 void setup() {
@@ -41,6 +45,8 @@ void applyAll() {
 }
 
 void loop() {
+  unsigned long now = millis();
+
   // Parse one line per loop iteration at most.
   while (Serial.available()) {
     char c = Serial.read();
@@ -52,7 +58,6 @@ void loop() {
         int us = rxBuf.substring(sp2 + 1).toInt();
         if (ch >= 0 && ch < N_JOINTS) {
           tgtDeg[ch] = ((us - PULSE_MIN) * 180.0 / (PULSE_MAX - PULSE_MIN)) - 90.0;
-          curDeg[ch] = tgtDeg[ch];
         }
       }
       rxBuf = "";
@@ -60,5 +65,25 @@ void loop() {
       rxBuf += c;
     }
   }
-  applyAll();
+
+  // Slew toward targets (~160 deg/s), then push pulses.
+  if (now - lastStepMs >= 20) {
+    float dt = (now - lastStepMs) / 1000.0;
+    lastStepMs = now;
+    for (uint8_t ch = 0; ch < N_JOINTS; ch++) {
+      float d = tgtDeg[ch] - curDeg[ch];
+      float step = constrain(d, -160.0 * dt, 160.0 * dt);
+      curDeg[ch] += step;
+    }
+    applyAll();
+  }
+
+  // Stream feedback at ~20 Hz.
+  if (now - lastReportMs >= 50) {
+    lastReportMs = now;
+    for (uint8_t ch = 0; ch < N_JOINTS; ch++) {
+      Serial.print("A "); Serial.print(ch); Serial.print(' ');
+      Serial.println((int)(curDeg[ch] * 100));   // centi-degrees
+    }
+  }
 }
