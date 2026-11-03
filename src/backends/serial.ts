@@ -56,6 +56,8 @@ export class SerialBackend implements Backend {
   private targetAngles: number[] = []
   private feedbackAngles: Array<number | null> = []
   private rxBuf = ""
+  bytesWritten = 0
+  linesSent = 0
 
   constructor(opts: SerialBackendOptions = {}) {
     this.path = opts.path ?? "/dev/ttyACM0"
@@ -169,10 +171,14 @@ export class SerialBackend implements Backend {
   private send(s: string): void {
     if (this.transport !== null) {
       this.transport.write(s)
+      this.bytesWritten += s.length
+      this.linesSent++
       return
     }
     if (this.fd !== null) {
-      fs.writeSync(this.fd, s)
+      const n = fs.writeSync(this.fd, s)
+      this.bytesWritten += n
+      this.linesSent++
     }
   }
 
@@ -184,5 +190,15 @@ export class SerialBackend implements Backend {
     if (ch < this.nJoints) {
       this.feedbackAngles[ch] = Number(m[2]) / 100 * (Math.PI / 180)
     }
+  }
+
+  /** Bytes that would be sent for a given Vec3 target. */
+  static encodeTargets(value: Vec3Val): string {
+    let out = ""
+    const comps = [value.x, value.y, value.z]
+    for (let i = 0; i < comps.length; i++) {
+      out += `T ${i} ${angleToPulseUs(comps[i].canon)}\n`
+    }
+    return out
   }
 }
