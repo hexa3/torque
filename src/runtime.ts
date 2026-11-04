@@ -15,6 +15,7 @@ import { UNITS } from "./units.ts"
 import { installBuiltins } from "./builtins.ts"
 import { Scheduler } from "./scheduler.ts"
 import { Bus } from "./bus.ts"
+import { checkProgram } from "./checker.ts"
 import { SimBackend } from "./backends/sim.ts"
 import { SerialBackend } from "./backends/serial.ts"
 import type { Backend } from "./backends/backend.ts"
@@ -58,6 +59,16 @@ export async function runProgram(opts: RunOptions): Promise<RunResult> {
   } catch (e) {
     printParseError(opts.file, src, e)
     return { exitCode: 1 }
+  }
+
+  // ---- static checks (allocation lint) ----
+  const check = checkProgram(program)
+  if (check.errors.length > 0) {
+    console.error(`── alloc-lint rejected program (${check.errors.length} error${check.errors.length === 1 ? "" : "s"}) ──`)
+    for (const e of check.errors) {
+      console.error(`[alloc-lint] ${opts.file}:${e.line}:${e.col}: ${e.message}`)
+    }
+    return { exitCode: 2 }
   }
 
   // ---- construct runtime pieces ----
