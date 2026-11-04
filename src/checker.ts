@@ -1,15 +1,89 @@
 // Static checks run before any Torque program executes.
 //
-// Loops shouldn't allocate memory while they run. For now this just looks
-// for `let x = [...]` in loop bodies.
+// Loops shouldn't allocate memory while they run, so armed loop bodies
+// are scanned for array and map literals.
 
-import type { Program } from "./ast.ts"
+import type { Program, Stmt, Expr } from "./ast.ts"
 
 export interface LintIssue {
   message: string
   line: number
   col: number
   kind: "error" | "warn"
+}
+
+class AllocFinder {
+  issues: LintIssue[] = []
+  private program: Program
+  private bodyOverride: Stmt[] | null
+  private loopName: string
+
+  constructor(program: Program, bodyOverride: Stmt[] | null, loopName: string) {
+    this.program = program
+    this.bodyOverride = bodyOverride
+    this.loopName = loopName
+  }
+
+  find(): LintIssue[] {
+    this.scanStmts(this.bodyOverride ?? this.loopBody())
+    return this.issues
+  }
+
+  private loopBody(): Stmt[] {
+    const loop = this.program.loops.find(l => l.name === this.loopName)
+    return loop ? loop.body : []
+  }
+
+  private scanStmts(stmts: Stmt[]) {
+    for (const s of stmts) this.scanStmt(s)
+  }
+
+  private scanStmt(s: Stmt) {
+    switch (s.kind) {
+      case "let": this.scanExpr(s.init); break
+      case "assign": this.scanExpr(s.value); break
+      case "if":
+        this.scanExpr(s.cond); this.scanStmts(s.then)
+        if (s.else) this.scanStmts(s.else)
+        break
+      case "while": this.scanExpr(s.cond); this.scanStmts(s.body); break
+      case "for": this.scanExpr(s.iter); this.scanStmts(s.body); break
+      case "return": if (s.value) this.scanExpr(s.value); break
+      case "exprstmt": this.scanExpr(s.expr); break
+      default: break
+    }
+  }
+
+  private scanExpr(e: Expr) {
+    switch (e.kind) {
+      case "arraylit":
+        this.error(e.pos?.line ?? 0, e.pos?.col ?? 0, "dynamic allocation 'array literal' inside armed loop; preallocate outside the loop and assign by index")
+        for (const it of e.items) this.scanExpr(it)
+        break
+      case "maplit":
+        this.error(e.pos?.line ?? 0, e.pos?.col ?? 0, "dynamic allocation 'map literal' inside armed loop")
+        for (const [, v] of e.entries) this.scanExpr(v)
+        break
+      case "binary":
+        this.scanExpr(e.l); this.scanExpr(e.r)
+        break
+      case "call": {
+        for (const a of e.args) this.scanExpr(a)
+        break
+      }
+      case "unary": this.scanExpr(e.expr); break
+      case "index": this.scanExpr(e.obj); this.scanExpr(e.index); break
+      case "member": this.scanExpr(e.obj); break
+      default: break
+    }
+  }
+
+  private error(line: number, col: number, message: string) {
+    this.issues.push({ kind: "error", message, line, col })
+  }
+  private warn(line: number, col: number, message: string) {
+    this.issues.push({ kind: "warn", message, line, col })
+  }
 }
 
 export interface CheckResult {
@@ -22,15 +96,10 @@ export function checkProgram(program: Program): CheckResult {
   const warnings: LintIssue[] = []
 
   for (const loop of program.loops) {
-    for (const s of loop.body) {
-      if (s.kind === "let" && s.init.kind === "arraylit") {
-        errors.push({
-          kind: "error",
-          message: "dynamic allocation 'array literal' inside armed loop; preallocate outside the loop and assign by index",
-          line: s.init.pos.line,
-          col: s.init.pos.col,
-        })
-      }
+    const finder = new AllocFinder(program, loop.body, loop.name)
+    for (const issue of finder.find()) {
+      if (issue.kind === "error") errors.push(issue)
+      else warnings.push(issue)
     }
   }
 
