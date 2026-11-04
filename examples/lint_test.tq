@@ -2,6 +2,7 @@ let buf = [0, 0, 0]
 
 loop leaky @ 100hz, deadline: 1ms {
     let xs = [tick, tick, tick]
+    push(buf, tick)
     if tick > 2 {
         let m = {a: tick}
     }

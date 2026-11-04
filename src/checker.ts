@@ -68,6 +68,10 @@ class AllocFinder {
         this.scanExpr(e.l); this.scanExpr(e.r)
         break
       case "call": {
+        const calleeName = e.callee.kind === "ident" ? e.callee.name : null
+        if (calleeName === "push" || calleeName === "pop") {
+          this.error(e.pos?.line ?? 0, e.pos?.col ?? 0, `'${calleeName}()' resizes an array inside armed loop`)
+        }
         for (const a of e.args) this.scanExpr(a)
         break
       }
