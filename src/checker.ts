@@ -65,12 +65,17 @@ class AllocFinder {
         for (const [, v] of e.entries) this.scanExpr(v)
         break
       case "binary":
+        if (e.op === "+" && (couldBeString(e.l) || couldBeString(e.r))) {
+          this.error(e.pos?.line ?? 0, e.pos?.col ?? 0, "string concatenation ('+') allocates inside armed loop; pass multiple args to print() instead")
+        }
         this.scanExpr(e.l); this.scanExpr(e.r)
         break
       case "call": {
         const calleeName = e.callee.kind === "ident" ? e.callee.name : null
         if (calleeName === "push" || calleeName === "pop") {
           this.error(e.pos?.line ?? 0, e.pos?.col ?? 0, `'${calleeName}()' resizes an array inside armed loop`)
+        } else if (calleeName === "str") {
+          this.error(e.pos?.line ?? 0, e.pos?.col ?? 0, "'str()' allocates a string inside armed loop")
         }
         for (const a of e.args) this.scanExpr(a)
         break
@@ -88,6 +93,12 @@ class AllocFinder {
   private warn(line: number, col: number, message: string) {
     this.issues.push({ kind: "warn", message, line, col })
   }
+}
+
+function couldBeString(e: Expr): boolean {
+  if (e.kind === "str") return true
+  if (e.kind === "call" && e.callee.kind === "ident" && (e.callee.name === "str")) return true
+  return false
 }
 
 export interface CheckResult {
