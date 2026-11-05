@@ -5,6 +5,14 @@
 
 import type { Program, Stmt, Expr } from "./ast.ts"
 
+const PURE_FIXED_BUILTINS = new Set([
+  "vec3", "transform", "compose", "apply", "pose", "frame", "place",
+  "world_transform", "dot", "cross", "sin", "cos", "tan", "atan2", "abs",
+  "sqrt", "pow", "floor", "ceil", "round", "min", "max", "clamp", "rand",
+  "read", "write", "publish", "now", "tick_count", "len", "stop", "num",
+  "spin", "run_for", "keys",
+])
+
 export interface LintIssue {
   message: string
   line: number
@@ -82,8 +90,11 @@ class AllocFinder {
         } else if (calleeName === "print") {
           // Allowed but flagged as a warning once.
           this.warn(e.pos?.line ?? 0, e.pos?.col ?? 0, "print() may allocate; fine for debugging, avoid in hard-real-time deployments")
-        } else if (calleeName !== null) {
+        } else if (calleeName !== null && !PURE_FIXED_BUILTINS.has(calleeName)) {
           const fn = this.program.fns.get(calleeName)
+          if (!fn && !this.program.fns.has(calleeName)) {
+            this.warn(e.pos?.line ?? 0, e.pos?.col ?? 0, `call to '${calleeName}' is not a known builtin or function`)
+          }
           if (fn && !this.visitingFns.has(calleeName)) {
             this.visitingFns.add(calleeName)
             const sub = new AllocFinder(this.program, fn.body, this.loopName, this.visitingFns)
