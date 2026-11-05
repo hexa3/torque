@@ -76,6 +76,9 @@ class AllocFinder {
           this.error(e.pos?.line ?? 0, e.pos?.col ?? 0, `'${calleeName}()' resizes an array inside armed loop`)
         } else if (calleeName === "str") {
           this.error(e.pos?.line ?? 0, e.pos?.col ?? 0, "'str()' allocates a string inside armed loop")
+        } else if (calleeName === "print") {
+          // Allowed but flagged as a warning.
+          this.warn(e.pos?.line ?? 0, e.pos?.col ?? 0, "print() may allocate; fine for debugging, avoid in hard-real-time deployments")
         }
         for (const a of e.args) this.scanExpr(a)
         break

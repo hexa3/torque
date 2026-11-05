@@ -63,6 +63,11 @@ export async function runProgram(opts: RunOptions): Promise<RunResult> {
 
   // ---- static checks (allocation lint) ----
   const check = checkProgram(program)
+  let warned = false
+  for (const w of check.warnings) {
+    if (!warned) { console.error("── alloc-lint warnings " + "─".repeat(30)); warned = true }
+    console.error(`[alloc-warn] ${opts.file}:${w.line}:${w.col}: ${w.message}`)
+  }
   if (check.errors.length > 0) {
     console.error(`── alloc-lint rejected program (${check.errors.length} error${check.errors.length === 1 ? "" : "s"}) ──`)
     for (const e of check.errors) {
