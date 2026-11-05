@@ -14,11 +14,14 @@ export interface LintIssue {
 
 class AllocFinder {
   issues: LintIssue[] = []
+  private visitingFns: Set<string>
   private program: Program
   private bodyOverride: Stmt[] | null
   private loopName: string
 
-  constructor(program: Program, bodyOverride: Stmt[] | null, loopName: string) {
+  constructor(program: Program, bodyOverride: Stmt[] | null, loopName: string, visiting?: Set<string>) {
+    // shared between nested finders so recursion (f -> f, f -> g -> f) terminates
+    this.visitingFns = visiting ?? new Set<string>()
     this.program = program
     this.bodyOverride = bodyOverride
     this.loopName = loopName
@@ -81,8 +84,9 @@ class AllocFinder {
           this.warn(e.pos?.line ?? 0, e.pos?.col ?? 0, "print() may allocate; fine for debugging, avoid in hard-real-time deployments")
         } else if (calleeName !== null) {
           const fn = this.program.fns.get(calleeName)
-          if (fn) {
-            const sub = new AllocFinder(this.program, fn.body, this.loopName)
+          if (fn && !this.visitingFns.has(calleeName)) {
+            this.visitingFns.add(calleeName)
+            const sub = new AllocFinder(this.program, fn.body, this.loopName, this.visitingFns)
             for (const issue of sub.find()) {
               if (issue.kind === "error") {
                 this.error(issue.line, issue.col, `'${calleeName}' allocates when called from armed loop (transitive via '${calleeName}'): ${issue.message}`)
