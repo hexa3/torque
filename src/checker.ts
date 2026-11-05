@@ -77,7 +77,7 @@ class AllocFinder {
         } else if (calleeName === "str") {
           this.error(e.pos?.line ?? 0, e.pos?.col ?? 0, "'str()' allocates a string inside armed loop")
         } else if (calleeName === "print") {
-          // Allowed but flagged as a warning.
+          // Allowed but flagged as a warning once.
           this.warn(e.pos?.line ?? 0, e.pos?.col ?? 0, "print() may allocate; fine for debugging, avoid in hard-real-time deployments")
         }
         for (const a of e.args) this.scanExpr(a)
@@ -115,9 +115,19 @@ export function checkProgram(program: Program): CheckResult {
 
   for (const loop of program.loops) {
     const finder = new AllocFinder(program, loop.body, loop.name)
+    let printedPrintWarning = false
     for (const issue of finder.find()) {
       if (issue.kind === "error") errors.push(issue)
-      else warnings.push(issue)
+      else {
+        // Only one print() warning per loop keeps output sane.
+        if (issue.message.startsWith("print()")) {
+          if (printedPrintWarning) continue
+          printedPrintWarning = true
+          warnings.push({ ...issue, message: `${issue.message} (further print() uses in '${loop.name}' not repeated)` })
+        } else {
+          warnings.push(issue)
+        }
+      }
     }
   }
 
