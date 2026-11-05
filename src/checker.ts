@@ -79,6 +79,16 @@ class AllocFinder {
         } else if (calleeName === "print") {
           // Allowed but flagged as a warning once.
           this.warn(e.pos?.line ?? 0, e.pos?.col ?? 0, "print() may allocate; fine for debugging, avoid in hard-real-time deployments")
+        } else if (calleeName !== null) {
+          const fn = this.program.fns.get(calleeName)
+          if (fn) {
+            const sub = new AllocFinder(this.program, fn.body, this.loopName)
+            for (const issue of sub.find()) {
+              if (issue.kind === "error") {
+                this.error(issue.line, issue.col, `'${calleeName}' allocates when called from armed loop (transitive via '${calleeName}'): ${issue.message}`)
+              }
+            }
+          }
         }
         for (const a of e.args) this.scanExpr(a)
         break

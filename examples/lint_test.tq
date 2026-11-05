@@ -12,3 +12,11 @@ loop leaky @ 100hz, deadline: 1ms {
 fn main() {
     run_for(50ms)
 }
+
+fn helper() -> Any {
+    return [1, 2]
+}
+
+loop indirect @ 10hz {
+    helper()
+}
