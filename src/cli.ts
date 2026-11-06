@@ -2,6 +2,7 @@
 //
 //   torque run   FILE.tq [options]   execute a program
 //   torque check FILE.tq              parse + allocation lint only
+//   torque tools  FILE.tq             export #[tool] JSON schemas
 //
 // Options for `run`:
 //   --backend sim|serial   execution backend (default sim)
@@ -12,6 +13,7 @@
 import { runProgram } from "./runtime.ts"
 import { parseSource } from "./front.ts"
 import { checkProgram } from "./checker.ts"
+import { toolDefinitions } from "./tools.ts"
 
 function usage(exitCode: number): never {
   console.log(`Torque — real-time robotics control language
@@ -97,6 +99,17 @@ async function main() {
           for (const w of c.warnings) console.error(`[alloc-lint] warn  ${opts.file}:${w.line}:${w.col}: ${w.message}`)
           console.log(`${opts.file}: OK`)
         }
+      } catch (e) {
+        console.error(`${opts.file}: ${(e as Error).message}`)
+        process.exitCode = 1
+      }
+      break
+    }
+    case "tools": {
+      try {
+        const prog = parseSource((await import("node:fs")).readFileSync(opts.file!, "utf8"))
+        const defs = toolDefinitions(prog)
+        console.log(JSON.stringify(defs, null, 2))
       } catch (e) {
         console.error(`${opts.file}: ${(e as Error).message}`)
         process.exitCode = 1
