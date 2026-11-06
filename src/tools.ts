@@ -5,6 +5,11 @@
 
 import type { Program, FnDecl } from "./ast.ts"
 
+export interface ToolParam {
+  name: string
+  typeName: string
+}
+
 export function collectTools(program: Program): FnDecl[] {
   const out: FnDecl[] = []
   for (const fn of program.fns.values()) {
@@ -13,13 +18,35 @@ export function collectTools(program: Program): FnDecl[] {
   return out
 }
 
+export function paramSchema(typeName: string): { schema: Record<string, unknown>; description: string } {
+  const unitTypes: Record<string, string> = {
+    Length: "length in meters",
+    Angle: "angle in radians",
+    Duration: "duration in seconds",
+    Mass: "mass in kilograms",
+    Frequency: "frequency in hz",
+    Velocity: "velocity in m/s",
+    AngularVelocity: "angular velocity in rad/s",
+    Force: "force in newtons",
+    Torque: "torque in newton-meters",
+  }
+  if (unitTypes[typeName]) {
+    return {
+      schema: { type: "number" },
+      description: `${typeName} — ${unitTypes[typeName]}`,
+    }
+  }
+  return { schema: {}, description: `value of type ${typeName}` }
+}
+
 export function toolDefinitions(program: Program): Array<Record<string, unknown>> {
   const tools = collectTools(program)
   const defs = tools.map(fn => {
     const properties: Record<string, unknown> = {}
     const required: string[] = []
     for (const p of fn.params) {
-      properties[p.name] = { type: "number" }
+      const { schema, description } = paramSchema(p.typeName)
+      properties[p.name] = { ...schema, description }
       required.push(p.name)
     }
     const inputSchema = {
