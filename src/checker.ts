@@ -1,7 +1,20 @@
 // Static checks run before any Torque program executes.
 //
-// Loops shouldn't allocate memory while they run, so armed loop bodies
-// are scanned for array and map literals.
+// The headline check is the allocation lint ("memory safety by
+// convention"): once a loop is ARMED its body may not dynamically
+// allocate. This is a best-effort syntactic + transitive analysis, NOT a
+// full escape/borrow analysis — documented honestly as such.
+//
+// Flagged inside armed loop bodies:
+//   - array literals [...]           (heap array allocation)
+//   - map literals {...}             (hash map allocation)
+//   - push()/pop() calls             (grow/shrink arrays)
+//   - str() and string concatenation with '+' (string allocs)
+//   - user-function calls whose own bodies contain any of the above
+//
+// Explicitly allowed: vec3/transform/pose/frame constructors (fixed size),
+// print() (debug aid; warned about at most once per program), all scalar
+// math, read/write/publish of existing values.
 
 import type { Program, Stmt, Expr } from "./ast.ts"
 
