@@ -1,7 +1,9 @@
 // LLM tool-calling export.
 //
 // Functions annotated #[tool("description")] are exported as JSON tool
-// definitions for the Anthropic API.
+// definitions. The emitted objects carry BOTH `input_schema` (Anthropic
+// Messages API spelling) and `inputSchema` (MCP spelling), so the same
+// file can be pasted into either ecosystem.
 
 import type { Program, FnDecl } from "./ast.ts"
 
@@ -87,6 +89,7 @@ export function toolDefinitions(program: Program): Array<Record<string, unknown>
       name: fn.name,
       description: (fn.toolDesc || "") + ret,
       input_schema: inputSchema,   // Anthropic API spelling
+      inputSchema,                 // MCP spelling
     }
   })
   return defs
