@@ -110,6 +110,8 @@ async function main() {
         const prog = parseSource((await import("node:fs")).readFileSync(opts.file!, "utf8"))
         const defs = toolDefinitions(prog)
         console.log(JSON.stringify(defs, null, 2))
+        process.exitCode = defs.length > 0 ? 0 : 1
+        if (defs.length === 0) console.error("(no #[tool]-annotated functions found)")
       } catch (e) {
         console.error(`${opts.file}: ${(e as Error).message}`)
         process.exitCode = 1

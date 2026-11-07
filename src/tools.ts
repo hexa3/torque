@@ -82,9 +82,10 @@ export function toolDefinitions(program: Program): Array<Record<string, unknown>
       properties,
       required,
     }
+    const ret = fn.retTypeName ? ` Returns ${fn.retTypeName}.` : ""
     return {
       name: fn.name,
-      description: fn.toolDesc || "",
+      description: (fn.toolDesc || "") + ret,
       input_schema: inputSchema,   // Anthropic API spelling
     }
   })
