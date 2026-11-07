@@ -2,6 +2,7 @@
 //
 //   torque run   FILE.tq [options]   execute a program
 //   torque check FILE.tq              parse + allocation lint only
+//   torque ast    FILE.tq             dump AST as JSON
 //   torque tools  FILE.tq             export #[tool] JSON schemas
 //
 // Options for `run`:
@@ -99,6 +100,16 @@ async function main() {
           for (const w of c.warnings) console.error(`[alloc-lint] warn  ${opts.file}:${w.line}:${w.col}: ${w.message}`)
           console.log(`${opts.file}: OK`)
         }
+      } catch (e) {
+        console.error(`${opts.file}: ${(e as Error).message}`)
+        process.exitCode = 1
+      }
+      break
+    }
+    case "ast": {
+      try {
+        const prog = parseSource((await import("node:fs")).readFileSync(opts.file!, "utf8"))
+        console.log(JSON.stringify(prog, (_, v) => v instanceof Map ? Object.fromEntries(v) : v, 2))
       } catch (e) {
         console.error(`${opts.file}: ${(e as Error).message}`)
         process.exitCode = 1
