@@ -36,7 +36,18 @@ export function paramSchema(typeName: string): { schema: Record<string, unknown>
       description: `${typeName} — ${unitTypes[typeName]}`,
     }
   }
-  return { schema: {}, description: `value of type ${typeName}` }
+  switch (typeName) {
+    case "int": case "i32":
+      return { schema: { type: "integer" }, description: "integer" }
+    case "number": case "f64": case "f32":
+      return { schema: { type: "number" }, description: "number" }
+    case "Bool": case "bool":
+      return { schema: { type: "boolean" }, description: "boolean" }
+    case "String": case "str":
+      return { schema: { type: "string" }, description: "string" }
+    default:
+      return { schema: {}, description: `value of type ${typeName}` }
+  }
 }
 
 export function toolDefinitions(program: Program): Array<Record<string, unknown>> {
