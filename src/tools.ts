@@ -45,6 +45,23 @@ export function paramSchema(typeName: string): { schema: Record<string, unknown>
       return { schema: { type: "boolean" }, description: "boolean" }
     case "String": case "str":
       return { schema: { type: "string" }, description: "string" }
+    case "Vec3":
+      return {
+        schema: { type: "array", items: { type: "number" }, minItems: 3, maxItems: 3 },
+        description: "3-vector [x, y, z]",
+      }
+    case "Pose":
+      return {
+        schema: {
+          type: "object",
+          properties: {
+            pos: { type: "array", items: { type: "number" }, minItems: 3, maxItems: 3 },
+            rpy: { type: "array", items: { type: "number" }, minItems: 3, maxItems: 3 },
+          },
+          required: ["pos", "rpy"],
+        },
+        description: "pose {pos: [x,y,z] meters, rpy: [roll,pitch,yaw] radians}",
+      }
     default:
       return { schema: {}, description: `value of type ${typeName}` }
   }
