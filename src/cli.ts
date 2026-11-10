@@ -21,7 +21,16 @@ function usage(exitCode: number): never {
 
 usage:
   torque run FILE.tq [--backend sim|serial] [--port /dev/ttyUSB0]
-                     [--for 2s] [--quiet]`)
+                     [--for 2s] [--quiet]
+  torque check FILE.tq
+  torque ast FILE.tq
+  torque tools FILE.tq
+
+examples:
+  torque run examples/07_arm_sim.tq --for 3s
+  torque run examples/07_arm_sim.tq --backend serial --port /dev/ttyUSB0 --for 3s
+  torque check examples/11_alloc_lint.tq
+  torque tools examples/08_tools.tq`)
   process.exit(exitCode)
 }
 
