@@ -16,6 +16,7 @@ import { installBuiltins } from "./builtins.ts"
 import { Scheduler } from "./scheduler.ts"
 import { Bus } from "./bus.ts"
 import { checkProgram } from "./checker.ts"
+import { LiveTuner } from "./live.ts"
 import { SimBackend } from "./backends/sim.ts"
 import { SerialBackend } from "./backends/serial.ts"
 import type { Backend } from "./backends/backend.ts"
@@ -148,6 +149,9 @@ export async function runProgram(opts: RunOptions): Promise<RunResult> {
     return { exitCode: 1 }
   }
   scheduler.armAll()
+
+  const tuner = new LiveTuner(interp)
+  tuner.startRepl()
 
   // Shutdown plumbing.
   let shutDown = false
