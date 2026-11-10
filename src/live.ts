@@ -23,6 +23,18 @@ export class LiveTuner {
   handleLine(line: string): void {
     const text = line.trim()
     if (!text) return
+    if (text === "vars") {
+      if (this.interp.liveNames.size === 0) console.log("(no live variables)")
+      for (const n of this.interp.liveNames) {
+        console.log(`${n} = ${formatVal(this.interp.globals.get(n))}`)
+      }
+      return
+    }
+    const getM = /^get\s+(\w+)$/.exec(text)
+    if (getM) {
+      console.log(`${getM[1]} = ${formatVal(this.interp.globals.get(getM[1]))}`)
+      return
+    }
     const setM = /^set\s+(\w+)\s+(.+)$/.exec(text)
     if (setM) {
       const v = Number(setM[2])
