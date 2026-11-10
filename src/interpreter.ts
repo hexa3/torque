@@ -71,6 +71,7 @@ export interface RuntimeHost {
 export class Interpreter {
   globals = new Env(null)
   fns: Map<string, FnDecl>
+  liveNames = new Set<string>()
   typedSlots = new Map<string, string>() // global var -> declared type
   currentLoop: LoopContext | null = null
   host: RuntimeHost | null = null
@@ -140,6 +141,7 @@ export class Interpreter {
         let v = await this.evalExpr(s.init, env)
         if (s.typeName) v = checkType(s.typeName, v, `initializer of '${s.name}'`)
         env.define(s.name, v)
+        if (s.isLive) this.liveNames.add(s.name)
         if (env === this.globals && s.typeName) this.typedSlots.set(s.name, s.typeName)
         return
       }
