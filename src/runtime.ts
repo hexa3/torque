@@ -150,7 +150,7 @@ export async function runProgram(opts: RunOptions): Promise<RunResult> {
   }
   scheduler.armAll()
 
-  const tuner = new LiveTuner(interp)
+  const tuner = new LiveTuner(interp, scheduler)
   tuner.startRepl()
 
   // Shutdown plumbing.

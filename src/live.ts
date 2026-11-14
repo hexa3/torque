@@ -6,13 +6,16 @@ import { parseSource } from "./front.ts"
 import { checkType } from "./types.ts"
 import { formatVal } from "./values.ts"
 import type { TorqueValue } from "./values.ts"
+import type { Scheduler } from "./scheduler.ts"
 
 export class LiveTuner {
   private rl: ReturnType<typeof createInterface> | null = null
   private interp: Interpreter
+  private scheduler: Scheduler
 
-  constructor(interp: Interpreter) {
+  constructor(interp: Interpreter, scheduler: Scheduler) {
     this.interp = interp
+    this.scheduler = scheduler
   }
 
   startRepl() {
@@ -39,6 +42,10 @@ export class LiveTuner {
         for (const n of this.interp.liveNames) {
           console.log(`${n} = ${formatVal(this.interp.globals.get(n))}`)
         }
+        return
+      }
+      if (text === "stats") {
+        for (const l of this.scheduler.reportLines()) console.log(l)
         return
       }
       const getM = /^get\s+(\w+)$/.exec(text)
