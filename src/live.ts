@@ -37,6 +37,14 @@ export class LiveTuner {
     const text = line.trim()
     if (!text) return
     try {
+      if (text === "help") {
+        console.log("commands: set <var> [=] <expr> | get <var> | vars | stats | quit")
+        return
+      }
+      if (text === "quit" || text === "exit") {
+        process.kill(process.pid, "SIGINT")
+        return
+      }
       if (text === "vars") {
         if (this.interp.liveNames.size === 0) console.log("(no live variables)")
         for (const n of this.interp.liveNames) {
@@ -60,7 +68,7 @@ export class LiveTuner {
         console.log(`[repl] ${setM[1]} = ${formatVal(this.interp.globals.get(setM[1]))}`)
         return
       }
-      console.log(`[repl] unknown command: ${text}`)
+      console.log(`[repl] unknown command: ${text} (try 'help')`)
     } catch (e) {
       console.error(`[repl] ${(e as Error).message}`)
     }
