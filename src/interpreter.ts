@@ -127,6 +127,11 @@ export class Interpreter {
     return null
   }
 
+  // Evaluate an expression (from REPL/tuner snippets) against globals.
+  async evalSnippetExpr(e: Expr): Promise<TorqueValue> {
+    return this.evalExpr(e, this.globals)
+  }
+
   // ---- statements ----
 
   async execStmts(stmts: Stmt[], env: Env): Promise<void> {

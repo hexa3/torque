@@ -2,7 +2,10 @@
 
 import { createInterface } from "node:readline"
 import type { Interpreter } from "./interpreter.ts"
+import { parseSource } from "./front.ts"
+import { checkType } from "./types.ts"
 import { formatVal } from "./values.ts"
+import type { TorqueValue } from "./values.ts"
 
 export class LiveTuner {
   private rl: ReturnType<typeof createInterface> | null = null
@@ -16,7 +19,7 @@ export class LiveTuner {
     if (this.rl !== null) return
     this.rl = createInterface({ input: process.stdin, terminal: false })
     this.rl.on("line", line => {
-      this.handleLine(line)
+      void this.handleLine(line)
     })
   }
 
@@ -27,28 +30,50 @@ export class LiveTuner {
     }
   }
 
-  handleLine(line: string): void {
+  async handleLine(line: string): Promise<void> {
     const text = line.trim()
     if (!text) return
-    if (text === "vars") {
-      if (this.interp.liveNames.size === 0) console.log("(no live variables)")
-      for (const n of this.interp.liveNames) {
-        console.log(`${n} = ${formatVal(this.interp.globals.get(n))}`)
+    try {
+      if (text === "vars") {
+        if (this.interp.liveNames.size === 0) console.log("(no live variables)")
+        for (const n of this.interp.liveNames) {
+          console.log(`${n} = ${formatVal(this.interp.globals.get(n))}`)
+        }
+        return
       }
-      return
+      const getM = /^get\s+(\w+)$/.exec(text)
+      if (getM) {
+        console.log(`${getM[1]} = ${formatVal(this.interp.globals.get(getM[1]))}`)
+        return
+      }
+      const setM = /^set\s+(\w+)\s+(.+)$/.exec(text)
+      if (setM) {
+        await this.applySet(setM[1], setM[2])
+        console.log(`[repl] ${setM[1]} = ${formatVal(this.interp.globals.get(setM[1]))}`)
+        return
+      }
+      console.log(`[repl] unknown command: ${text}`)
+    } catch (e) {
+      console.error(`[repl] ${(e as Error).message}`)
     }
-    const getM = /^get\s+(\w+)$/.exec(text)
-    if (getM) {
-      console.log(`${getM[1]} = ${formatVal(this.interp.globals.get(getM[1]))}`)
-      return
-    }
-    const setM = /^set\s+(\w+)\s+(.+)$/.exec(text)
-    if (setM) {
-      const v = Number(setM[2])
-      this.interp.globals.setExisting(setM[1], v)
-      console.log(`[repl] ${setM[1]} = ${formatVal(v)}`)
-      return
-    }
-    console.log(`[repl] unknown command: ${text}`)
   }
+
+  async applySet(name: string, exprSrc: string): Promise<void> {
+    const v = await evalSnippet(exprSrc, this.interp)
+    assignVar(this.interp, name, v)
+  }
+}
+
+/** Evaluate a standalone Torque expression against program globals. */
+export async function evalSnippet(src: string, interp: Interpreter): Promise<TorqueValue> {
+  const program = parseSource(`__snippet__ = ${src}`)
+  const stmt = program.stmts[0]
+  if (!stmt || stmt.kind !== "assign") throw new Error("internal: snippet must be an expression")
+  return interp.evalSnippetExpr(stmt.value)
+}
+
+export function assignVar(interp: Interpreter, name: string, value: TorqueValue): void {
+  const typeName = interp.typedSlots.get(name)
+  const checked = typeName ? checkType(typeName, value, `assignment to '${name}'`) : value
+  interp.globals.setExisting(name, checked)
 }
