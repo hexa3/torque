@@ -161,6 +161,7 @@ export async function runProgram(opts: RunOptions): Promise<RunResult> {
     if (shutDown) return
     shutDown = true
     scheduler.stopAll()
+    tuner.stopRepl()
     process.removeListener("SIGINT", onSig)
     resolveShutdown()
   }

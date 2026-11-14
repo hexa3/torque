@@ -20,6 +20,13 @@ export class LiveTuner {
     })
   }
 
+  stopRepl() {
+    if (this.rl !== null) {
+      try { this.rl.close() } catch { /* ignore */ }
+      this.rl = null
+    }
+  }
+
   handleLine(line: string): void {
     const text = line.trim()
     if (!text) return
