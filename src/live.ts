@@ -46,8 +46,9 @@ export class LiveTuner {
         console.log(`${getM[1]} = ${formatVal(this.interp.globals.get(getM[1]))}`)
         return
       }
-      const setM = /^set\s+(\w+)\s+(.+)$/.exec(text)
-      if (setM) {
+      const body = text.startsWith("set ") ? text.slice(4).trim() : text
+      const setM = /^(\w+)\s*=?\s*([\s\S]+)$/.exec(body)
+      if (setM && setM[2].trim() !== "") {
         await this.applySet(setM[1], setM[2])
         console.log(`[repl] ${setM[1]} = ${formatVal(this.interp.globals.get(setM[1]))}`)
         return
