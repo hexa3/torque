@@ -40,6 +40,7 @@ interface ParsedArgs {
   backend: "sim" | "serial"
   port?: string
   forSeconds?: number
+  tunes: string[]
   quiet: boolean
 }
 
@@ -48,7 +49,7 @@ const command = args[0]
 
 if (!command || command === "-h" || command === "--help" || command === "help") usage(0)
 
-const opts: ParsedArgs = { command, backend: "sim", quiet: false }
+const opts: ParsedArgs = { command, backend: "sim", tunes: [], quiet: false }
 
 for (let i = 1; i < args.length; i++) {
   const a = args[i]
@@ -68,6 +69,8 @@ for (let i = 1; i < args.length; i++) {
     const n = Number(m[1])
     const mult = m[2] === "ms" ? 1e-3 : m[2] === "us" ? 1e-6 : m[2] === "m" ? 60 : 1
     opts.forSeconds = n * mult
+  } else if (a === "--tune") {
+    opts.tunes.push(args[++i])
   } else if (a === "--quiet" || a === "-q") {
     opts.quiet = true
   } else if (a.startsWith("--")) {
@@ -92,6 +95,7 @@ async function main() {
         backend: opts.backend,
         port: opts.port,
         forSeconds: opts.forSeconds,
+        tunes: opts.tunes,
         quietReport: opts.quiet,
       })
       process.exitCode = result.exitCode

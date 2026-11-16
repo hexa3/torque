@@ -38,6 +38,32 @@ export class LiveTuner {
     }
   }
 
+  /** Schedule "--tune name=expr@time" entries. */
+  startTunes(tunes: string[]) {
+    for (const spec of tunes) {
+      const m = /^([^=@]+)=([^@]+)@(.+)$/.exec(spec.trim())
+      if (!m) {
+        console.error(`[tune] bad spec '${spec}' — expected name=expr@duration`)
+        continue
+      }
+      const [, name, exprSrc, when] = m
+      let delayMs: number
+      try {
+        delayMs = parseDurationMs(when)
+      } catch (e) {
+        console.error(`[tune] ${(e as Error).message}`)
+        continue
+      }
+      setTimeout(() => {
+        void this.applySet(name.trim(), exprSrc.trim()).then(() => {
+          console.log(`[tune] @${when}: set ${name.trim()} -> ${formatVal(this.interp.globals.get(name.trim()))}`)
+        }).catch((e: unknown) => {
+          console.error(`[tune] failed: ${(e as Error).message}`)
+        })
+      }, delayMs)
+    }
+  }
+
   async handleLine(line: string): Promise<void> {
     const text = line.trim()
     if (!text) return
@@ -97,4 +123,11 @@ export function assignVar(interp: Interpreter, name: string, value: TorqueValue)
   const typeName = interp.typedSlots.get(name)
   const checked = typeName ? checkType(typeName, value, `assignment to '${name}'`) : value
   interp.globals.setExisting(name, checked)
+}
+
+function parseDurationMs(spec: string): number {
+  const m = /^([\d.]+)(ms|s)?\s*$/.exec(spec.trim())
+  if (!m) throw new Error(`bad duration '${spec}'`)
+  const n = Number(m[1])
+  return m[2] === "ms" ? n : n * 1000
 }

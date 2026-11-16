@@ -27,6 +27,7 @@ export interface RunOptions {
   backend: "sim" | "serial"
   port?: string
   forSeconds?: number          // hard wall-clock cap (--for DUR)
+  tunes?: string[]             // ["kp=8@1s", ...] automated live tuning
   quietReport?: boolean
 }
 
@@ -151,6 +152,7 @@ export async function runProgram(opts: RunOptions): Promise<RunResult> {
   scheduler.armAll()
 
   const tuner = new LiveTuner(interp, scheduler)
+  tuner.startTunes(opts.tunes ?? [])
   tuner.startRepl()
 
   // Shutdown plumbing.
