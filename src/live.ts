@@ -10,6 +10,7 @@ import type { Scheduler } from "./scheduler.ts"
 
 export class LiveTuner {
   private rl: ReturnType<typeof createInterface> | null = null
+  private tuneTimers: NodeJS.Timeout[] = []
   private interp: Interpreter
   private scheduler: Scheduler
   // Serialized command handling: readline can deliver buffered lines faster
@@ -36,6 +37,8 @@ export class LiveTuner {
       try { this.rl.close() } catch { /* ignore */ }
       this.rl = null
     }
+    for (const t of this.tuneTimers) clearTimeout(t)
+    this.tuneTimers = []
   }
 
   /** Schedule "--tune name=expr@time" entries. */
@@ -54,13 +57,15 @@ export class LiveTuner {
         console.error(`[tune] ${(e as Error).message}`)
         continue
       }
-      setTimeout(() => {
+      const t = setTimeout(() => {
         void this.applySet(name.trim(), exprSrc.trim()).then(() => {
           console.log(`[tune] @${when}: set ${name.trim()} -> ${formatVal(this.interp.globals.get(name.trim()))}`)
         }).catch((e: unknown) => {
           console.error(`[tune] failed: ${(e as Error).message}`)
         })
       }, delayMs)
+      t.unref?.()
+      this.tuneTimers.push(t)
     }
   }
 
