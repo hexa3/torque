@@ -126,8 +126,20 @@ export function assignVar(interp: Interpreter, name: string, value: TorqueValue)
 }
 
 function parseDurationMs(spec: string): number {
-  const m = /^([\d.]+)(ms|s)?\s*$/.exec(spec.trim())
+  const m = /^([\d.]+)(us|ms|s|m)?\s*$/.exec(spec.trim())
   if (!m) throw new Error(`bad duration '${spec}'`)
   const n = Number(m[1])
-  return m[2] === "ms" ? n : n * 1000
+  switch (m[2]) {
+    case undefined:
+    case "s":
+      return n * 1000
+    case "ms":
+      return n
+    case "us":
+      return n / 1000
+    case "m":
+      return n * 60_000
+    default:
+      throw new Error(`bad duration '${spec}'`)
+  }
 }
