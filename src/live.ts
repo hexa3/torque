@@ -12,6 +12,10 @@ export class LiveTuner {
   private rl: ReturnType<typeof createInterface> | null = null
   private interp: Interpreter
   private scheduler: Scheduler
+  // Serialized command handling: readline can deliver buffered lines faster
+  // than async handlers resolve, and `set x 1` followed by `get x` must
+  // observe the new value even when stdin is a pipe/script.
+  private chain: Promise<void> = Promise.resolve()
 
   constructor(interp: Interpreter, scheduler: Scheduler) {
     this.interp = interp
@@ -22,8 +26,9 @@ export class LiveTuner {
     if (this.rl !== null) return
     this.rl = createInterface({ input: process.stdin, terminal: false })
     this.rl.on("line", line => {
-      void this.handleLine(line)
+      this.chain = this.chain.then(() => this.handleLine(line)).catch(() => { /* keep serving */ })
     })
+    this.rl.on("close", () => { /* stdin closed; keep running */ })
   }
 
   stopRepl() {
