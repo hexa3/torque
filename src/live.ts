@@ -1,4 +1,11 @@
 // Live tuning: change `live` variables while loops are running.
+//
+// Two entry paths:
+//   - stdin REPL: `set kp 8`, `get kp`, `vars`, `stats`, `help`, `quit`
+//   - --tune "kp=8@1s" flags: timed automated changes
+//
+// Assignments reuse the Torque parser+evaluator, so `set kp 2*0.5+1`
+// works, and typed slots (`live x: Angle = ...`) stay type-checked.
 
 import { createInterface } from "node:readline"
 import type { Interpreter } from "./interpreter.ts"
