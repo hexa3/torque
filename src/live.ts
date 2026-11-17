@@ -59,7 +59,7 @@ export class LiveTuner {
       }
       const t = setTimeout(() => {
         void this.applySet(name.trim(), exprSrc.trim()).then(() => {
-          console.log(`[tune] @${when}: set ${name.trim()} -> ${formatVal(this.interp.globals.get(name.trim()))}`)
+          console.log(`[tune] @${when}: set ${name.trim()} -> ${formatVal(this.safeGet(name.trim()))}`)
         }).catch((e: unknown) => {
           console.error(`[tune] failed: ${(e as Error).message}`)
         })
@@ -84,7 +84,8 @@ export class LiveTuner {
       if (text === "vars") {
         if (this.interp.liveNames.size === 0) console.log("(no live variables)")
         for (const n of this.interp.liveNames) {
-          console.log(`${n} = ${formatVal(this.interp.globals.get(n))}`)
+          const t = this.interp.typedSlots.get(n)
+          console.log(`${n} = ${formatVal(this.safeGet(n))}${t ? `  : ${t}` : ""}`)
         }
         return
       }
@@ -94,14 +95,14 @@ export class LiveTuner {
       }
       const getM = /^get\s+(\w+)$/.exec(text)
       if (getM) {
-        console.log(`${getM[1]} = ${formatVal(this.interp.globals.get(getM[1]))}`)
+        console.log(`${getM[1]} = ${formatVal(this.safeGet(getM[1]))}`)
         return
       }
       const body = text.startsWith("set ") ? text.slice(4).trim() : text
       const setM = /^(\w+)\s*=?\s*([\s\S]+)$/.exec(body)
       if (setM && setM[2].trim() !== "") {
         await this.applySet(setM[1], setM[2])
-        console.log(`[repl] ${setM[1]} = ${formatVal(this.interp.globals.get(setM[1]))}`)
+        console.log(`[repl] ${setM[1]} = ${formatVal(this.safeGet(setM[1]))}`)
         return
       }
       console.log(`[repl] unknown command: ${text} (try 'help')`)
@@ -113,6 +114,10 @@ export class LiveTuner {
   async applySet(name: string, exprSrc: string): Promise<void> {
     const v = await evalSnippet(exprSrc, this.interp)
     assignVar(this.interp, name, v)
+  }
+
+  private safeGet(name: string): unknown {
+    return this.interp.globals.has(name) ? this.interp.globals.get(name) : "<undefined>"
   }
 }
 
