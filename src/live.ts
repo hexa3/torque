@@ -132,7 +132,9 @@ export async function evalSnippet(src: string, interp: Interpreter): Promise<Tor
 export function assignVar(interp: Interpreter, name: string, value: TorqueValue): void {
   const typeName = interp.typedSlots.get(name)
   const checked = typeName ? checkType(typeName, value, `assignment to '${name}'`) : value
-  interp.globals.setExisting(name, checked)
+  if (!interp.globals.setExisting(name, checked)) {
+    throw new Error(`no variable named '${name}'`)
+  }
 }
 
 function parseDurationMs(spec: string): number {
