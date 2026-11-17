@@ -9,6 +9,7 @@
 //   --backend sim|serial   execution backend (default sim)
 //   --port PATH            serial device path (e.g. /dev/ttyUSB0 or a socat PTY)
 //   --for DUR              hard wall-clock cap (e.g. 2s, 500ms)
+//   --tune name=expr@DUR   timed live-variable change, repeatable
 //   --quiet                suppress the final loop report
 
 import { runProgram } from "./runtime.ts"
@@ -21,7 +22,7 @@ function usage(exitCode: number): never {
 
 usage:
   torque run FILE.tq [--backend sim|serial] [--port /dev/ttyUSB0]
-                     [--for 2s] [--quiet]
+                     [--for 2s] [--tune kp=8@1s]... [--quiet]
   torque check FILE.tq
   torque ast FILE.tq
   torque tools FILE.tq
