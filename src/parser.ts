@@ -10,9 +10,9 @@ import type {
 const ASSIGN_OPS = new Set(["=", "+=", "-=", "*=", "/="])
 
 export class Parser {
-  p = 0
-  srcLines: string[] = []
-  toks: Token[]
+  private p = 0
+  private srcLines: string[] = []
+  private toks: Token[]
   constructor(toks: Token[], src?: string) {
     this.toks = toks
     if (src !== undefined) this.srcLines = src.split("\n")
@@ -42,13 +42,13 @@ export class Parser {
     return prog
   }
 
-  declareFn(prog: Program, fn: FnDecl) {
+  private declareFn(prog: Program, fn: FnDecl) {
     if (prog.fns.has(fn.name)) this.err(`duplicate function '${fn.name}'`, fn.pos)
     prog.fns.set(fn.name, fn)
   }
 
   // After consuming `#[`: expect tool("...") then ]
-  parseAnnotationTail(): string {
+  private parseAnnotationTail(): string {
     const name = this.expectIdent("annotation name")
     if (!name) this.err("expected annotation name after '#['")
     this.expectOp("(")
@@ -141,7 +141,7 @@ export class Parser {
     return stmts
   }
 
-  terminated(): void {
+  private terminated(): void {
     if (this.matchOp(";")) return
     // otherwise statement boundary is implicit (next token starts a new stmt)
   }
@@ -220,7 +220,7 @@ export class Parser {
     return this.parseOr()
   }
 
-  parseOr(): Expr {
+  private parseOr(): Expr {
     let l = this.parseAnd()
     while (this.checkOp("||")) {
       const pos = this.here(); this.advance()
@@ -228,7 +228,7 @@ export class Parser {
     }
     return l
   }
-  parseAnd(): Expr {
+  private parseAnd(): Expr {
     let l = this.parseEquality()
     while (this.checkOp("&&")) {
       const pos = this.here(); this.advance()
@@ -236,7 +236,7 @@ export class Parser {
     }
     return l
   }
-  parseEquality(): Expr {
+  private parseEquality(): Expr {
     let l = this.parseComparison()
     while (this.checkOp("==") || this.checkOp("!=")) {
       const op = this.advance()
@@ -244,7 +244,7 @@ export class Parser {
     }
     return l
   }
-  parseComparison(): Expr {
+  private parseComparison(): Expr {
     let l = this.parseAdditive()
     while (this.checkOps(new Set(["<", ">", "<=", ">="]))) {
       const op = this.advance()
@@ -252,7 +252,7 @@ export class Parser {
     }
     return l
   }
-  parseAdditive(): Expr {
+  private parseAdditive(): Expr {
     let l = this.parseMultiplicative()
     while (this.checkOp("+") || this.checkOp("-")) {
       const op = this.advance()
@@ -260,7 +260,7 @@ export class Parser {
     }
     return l
   }
-  parseMultiplicative(): Expr {
+  private parseMultiplicative(): Expr {
     let l = this.parseUnary()
     while (this.checkOps(new Set(["*", "/", "%"]))) {
       const op = this.advance()
@@ -269,7 +269,7 @@ export class Parser {
     return l
   }
 
-  parseUnary(): Expr {
+  private parseUnary(): Expr {
     if (this.checkOp("-") || this.checkOp("!")) {
       const op = this.advance()
       return { kind: "unary", op: op.text as "-" | "!", expr: this.parseUnary(), pos: this.here() }
@@ -277,7 +277,7 @@ export class Parser {
     return this.parsePostfix()
   }
 
-  parsePostfix(): Expr {
+  private parsePostfix(): Expr {
     let e = this.parsePrimary()
     for (;;) {
       if (this.checkOp("(")) {
@@ -314,7 +314,7 @@ export class Parser {
     return e
   }
 
-  parsePrimary(): Expr {
+  private parsePrimary(): Expr {
     const t = this.peek()
     const pos = { line: t.line, col: t.col }
     if (t.tt === "op" && t.text === "%") {
@@ -374,56 +374,56 @@ export class Parser {
   }
 
   // ---- token utilities ----
-  here() { const t = this.peek(); return { line: t.line, col: t.col } }
-  peek(o = 0): Token { return this.toks[Math.min(this.p + o, this.toks.length - 1)] }
-  advance(): Token { return this.toks[this.p++] }
-  atEof(): boolean { return this.peek().tt === "eof" }
-  checkKw(w: string): boolean { const t = this.peek(); return t.tt === "kw" && t.text === w }
-  matchKw(w: string): boolean { if (this.checkKw(w)) { this.p++; return true } return false }
-  checkOp(o: string): boolean { const t = this.peek(); return t.tt === "op" && t.text === o }
-  checkOps(ops: Set<string>): boolean { const t = this.peek(); return t.tt === "op" && ops.has(t.text) }
-  matchOp(o: string): boolean { if (this.checkOp(o)) { this.p++; return true } return false }
-  expectOp(o: string): Token {
+  private here() { const t = this.peek(); return { line: t.line, col: t.col } }
+  private peek(o = 0): Token { return this.toks[Math.min(this.p + o, this.toks.length - 1)] }
+  private advance(): Token { return this.toks[this.p++] }
+  private atEof(): boolean { return this.peek().tt === "eof" }
+  private checkKw(w: string): boolean { const t = this.peek(); return t.tt === "kw" && t.text === w }
+  private matchKw(w: string): boolean { if (this.checkKw(w)) { this.p++; return true } return false }
+  private checkOp(o: string): boolean { const t = this.peek(); return t.tt === "op" && t.text === o }
+  private checkOps(ops: Set<string>): boolean { const t = this.peek(); return t.tt === "op" && ops.has(t.text) }
+  private matchOp(o: string): boolean { if (this.checkOp(o)) { this.p++; return true } return false }
+  private expectOp(o: string): Token {
     if (!this.checkOp(o)) this.err(`expected '${o}', got '${this.peek().text}'`)
     return this.advance()
   }
-  expectKw(w: string): Token {
+  private expectKw(w: string): Token {
     if (!this.checkKw(w)) this.err(`expected '${w}', got '${this.peek().text}'`)
     return this.advance()
   }
-  expectIdent(word: string): string | null {
+  private expectIdent(word: string): string | null {
     const t = this.peek()
     if (t.tt !== "ident" && !(t.tt === "kw")) this.err(`expected ${word}`)
     this.advance()
     return t.text
   }
-  expectIdentIs(word: string): void {
+  private expectIdentIs(word: string): void {
     const t = this.peek()
     if (!(t.tt === "ident" || t.tt === "kw") || t.text !== word) {
       this.err(`expected '${word}', got '${t.text}'`)
     }
     this.advance()
   }
-  expectIdentWord(): string {
+  private expectIdentWord(): string {
     const t = this.peek()
     if (t.tt !== "ident") this.err(`expected identifier, got '${t.text}'`)
     this.advance()
     return t.text
   }
-  expectTypeWord(): string {
+  private expectTypeWord(): string {
     const t = this.peek()
     if (t.tt !== "ident") this.err(`expected type name, got '${t.text}'`)
     this.advance()
     return t.text
   }
-  expectIdentOrUnitWord(): string {
+  private expectIdentOrUnitWord(): string {
     const t = this.peek()
     if (t.tt === "op" && t.text === "%") { this.advance(); return "%" }
     if (t.tt !== "ident" && t.tt !== "kw") this.err(`expected identifier, got '${t.text}'`)
     this.advance()
     return t.text
   }
-  err(msg: string, at?: { line: number; col: number }): never {
+  private err(msg: string, at?: { line: number; col: number }): never {
     const t = at ? { line: at.line, col: at.col } : this.peek()
     throw new TorqueSyntaxError(msg, t.line, t.col, this.srcLines[t.line - 1])
   }
