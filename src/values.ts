@@ -1,7 +1,9 @@
 // Runtime value model for Torque.
 //
 // Scalars are plain JS numbers (dimensionless). Unit-typed quantities are
-// UnitVal.
+// UnitVal. Geometry types (Vec3 / Transform3 / Pose / Frame) are fixed-size
+// records over UnitVals — they never grow, which keeps armed loops
+// allocation-light.
 
 import { formatUnitVal, trimNum, UNITS, describeDims, makeUnitVal, rawUnitVal, dimsKey, mulDims, divDims } from "./units.ts"
 import type { UnitVal, DimMap } from "./units.ts"
@@ -55,7 +57,8 @@ export function udiv(a: UnitVal, b: UnitVal): UnitVal {
     return out
   }
   return rawUnitVal(a.canon / b.canon, dims)
-}export function uneg(a: UnitVal): UnitVal {
+}
+export function uneg(a: UnitVal): UnitVal {
   return rawUnitVal(-a.canon, a.dims)
 }
 
