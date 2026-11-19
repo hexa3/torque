@@ -3,6 +3,9 @@
   "version": "0.0.1",
   "description": "a little language for robots",
   "type": "module",
+  "bin": {
+    "torque": "./src/cli.ts"
+  },
   "scripts": {
     "start": "node src/cli.ts"
   }
