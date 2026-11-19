@@ -294,10 +294,9 @@ export class Interpreter {
       }
       case "call": return this.evalCall(e, env)
     }
-    throw new Error(`cant evaluate ${e.kind} yet`)
   }
 
-  async evalBinary(e: Extract<Expr, { kind: "binary" }>, env: Env): Promise<TorqueValue> {
+  private async evalBinary(e: Extract<Expr, { kind: "binary" }>, env: Env): Promise<TorqueValue> {
     const op = e.op
     if (op === "&&") {
       const l = await this.evalExpr(e.l, env)
@@ -367,7 +366,7 @@ export class Interpreter {
     throw new Error(`internal: unknown operator ${op}`)
   }
 
-  async evalMember(objE: Expr, name: string, env: Env): Promise<TorqueValue> {
+  private async evalMember(objE: Expr, name: string, env: Env): Promise<TorqueValue> {
     const obj = await this.evalExpr(objE, env)
     // unit conversion sugar: (45).deg / x.mm / t.s
     if (isUnitVal(obj) && isUnitName(name)) {
@@ -399,7 +398,7 @@ export class Interpreter {
     throw new Error(`type error: no member '${name}' on ${typeNameOf(obj)}`)
   }
 
-  async evalCall(e: Extract<Expr, { kind: "call" }>, env: Env): Promise<TorqueValue> {
+  private async evalCall(e: Extract<Expr, { kind: "call" }>, env: Env): Promise<TorqueValue> {
     // Method-style conversions: x.to(mm)
     if (e.callee.kind === "member" && e.callee.name === "to") {
       const obj = await this.evalExpr(e.callee.obj, env)
