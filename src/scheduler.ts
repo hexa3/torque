@@ -28,6 +28,7 @@ export interface LoopStats {
 export class ScheduledLoop {
   private nextAtUs = 0
   private timer: NodeJS.Timeout | null = null
+  private env: Env | null = null
   readonly periodUs: number
   readonly deadlineUs: number
   stats: LoopStats
@@ -84,7 +85,9 @@ export class ScheduledLoop {
     const ctx = { name: this.decl.name, tick: this.stats.ticks }
     const prev = this.interp.currentLoop
     this.interp.currentLoop = ctx
-    const env = new Env(this.interp.globals)
+    // reuse one env instead of making a new one every tick (faster?)
+    if (this.env === null) this.env = new Env(this.interp.globals)
+    const env = this.env
     // Loop-scoped implicit variables available to the body.
     env.define("tick", this.stats.ticks)
     try {
