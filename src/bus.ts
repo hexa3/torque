@@ -19,6 +19,10 @@ interface SubQueue {
   dropped: number
 }
 
+export interface PublishStats {
+  published: number
+}
+
 export class Bus {
   topics = new Map<string, TopicDecl>()
   private subs = new Map<string, SubQueue[]>()
@@ -34,6 +38,10 @@ export class Bus {
     const q: SubQueue = { sub, queue: [], draining: false, received: 0, dropped: 0 }
     arr.push(q)
     return q
+  }
+
+  subscriptionsFor(path: string): SubQueue[] {
+    return this.subs.get(path) ?? []
   }
 
   publish(path: string, value: TorqueValue): void {
