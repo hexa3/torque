@@ -1,6 +1,0 @@
-live gain: Angle = 10deg
-
-fn main() {
-  run_for(300ms)
-  print("gain", gain)
-}

@@ -1,7 +1,0 @@
-fn main() {
-  write("targets", vec3(10deg, 20deg, 30deg))
-  print("angles", read("angles").x.to(deg))
-  run_for(300ms)
-  print("angles", read("angles").x.to(deg))
-  print(read("angle2"))
-}
