@@ -62,7 +62,7 @@ export function installBuiltins(interp: Interpreter, host: NonNullable<Interpret
   def("round", args => Math.round(num(args[0], "round")))
   def("min", args => reduceAll(args, "min"))
   def("max", args => reduceAll(args, "max"))
-  def("clamp", args => {
+  def("clmap", args => {
     const [v, lo, hi] = args
     if (typeof v === "number" && typeof lo === "number" && typeof hi === "number") {
       return Math.min(hi, Math.max(lo, v))
@@ -116,24 +116,6 @@ export function installBuiltins(interp: Interpreter, host: NonNullable<Interpret
   // ---- control ----
   def("stop", args => {
     host.stopLoop(typeof args[0] === "string" ? args[0] : undefined)
-    return null
-  })
-
-  // ---- backend I/O & pub/sub ----
-  def("read", args => {
-    if (typeof args[0] !== "string") throw new Error("type error: read(channel: String)")
-    return host.read(args[0])
-  })
-  def("write", args => {
-    if (typeof args[0] !== "string") throw new Error("type error: write(channel: String, value)")
-    host.write(args[0], args[1])
-    return null
-  })
-  def("publish", args => {
-    let path = args[0]
-    if (typeof path !== "string") throw new Error("type error: publish(/topic, value)")
-    if (!path.startsWith("/")) throw new Error("type error: topic paths start with '/'")
-    host.publish(path.slice(1), args[1])
     return null
   })
 
@@ -200,6 +182,24 @@ export function installBuiltins(interp: Interpreter, host: NonNullable<Interpret
       usub(c(a.z, b.x), c(a.x, b.z)),
       usub(c(a.x, b.y), c(a.y, b.x)),
     )
+  })
+
+  // ---- backend I/O & pub/sub ----
+  def("read", args => {
+    if (typeof args[0] !== "string") throw new Error("type error: read(channel: String)")
+    return host.read(args[0])
+  })
+  def("write", args => {
+    if (typeof args[0] !== "string") throw new Error("type error: write(channel: String, value)")
+    host.write(args[0], args[1])
+    return null
+  })
+  def("publish", args => {
+    let path = args[0]
+    if (typeof path !== "string") throw new Error("type error: publish(/topic, value)")
+    if (!path.startsWith("/")) throw new Error("type error: topic paths start with '/'")
+    host.publish(path.slice(1), args[1])
+    return null
   })
 }
 
