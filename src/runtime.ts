@@ -1,5 +1,5 @@
-// Runtime: wires parser output to the interpreter, scheduler and
-// builtins, then runs the program to completion.
+// Runtime: wires parser output to the interpreter, bus, scheduler,
+// backend and live tuner, then runs the program to completion.
 //
 // Lifetime rules:
 //   - If fn main exists, the program runs UNTIL main returns
@@ -87,6 +87,8 @@ export async function runProgram(opts: RunOptions): Promise<RunResult> {
     ? new SerialBackend({ path: opts.port })
     : new SimBackend()
 
+  const scheduler = new Scheduler(interp, program)
+
   const host: RuntimeHost = {
     nowUs,
     startTimeUs: () => PROGRAM_START_US,
@@ -108,8 +110,6 @@ export async function runProgram(opts: RunOptions): Promise<RunResult> {
   }
   interp.setHost(host)
   installBuiltins(interp, host)
-
-  const scheduler = new Scheduler(interp, program)
 
   const problems = await scheduler.buildLoops()
   if (problems.length > 0) {
