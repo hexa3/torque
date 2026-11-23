@@ -62,7 +62,7 @@ export function installBuiltins(interp: Interpreter, host: NonNullable<Interpret
   def("round", args => Math.round(num(args[0], "round")))
   def("min", args => reduceAll(args, "min"))
   def("max", args => reduceAll(args, "max"))
-  def("clmap", args => {
+  def("clamp", args => {
     const [v, lo, hi] = args
     if (typeof v === "number" && typeof lo === "number" && typeof hi === "number") {
       return Math.min(hi, Math.max(lo, v))
