@@ -18,6 +18,13 @@
 
 import type { Program, Stmt, Expr } from "./ast.ts"
 
+export interface LintIssue {
+  message: string
+  line: number
+  col: number
+  kind: "error" | "warn"
+}
+
 const PURE_FIXED_BUILTINS = new Set([
   "vec3", "transform", "compose", "apply", "pose", "frame", "place",
   "world_transform", "dot", "cross", "sin", "cos", "tan", "atan2", "abs",
@@ -25,13 +32,6 @@ const PURE_FIXED_BUILTINS = new Set([
   "read", "write", "publish", "now", "tick_count", "len", "stop", "num",
   "spin", "run_for", "keys",
 ])
-
-export interface LintIssue {
-  message: string
-  line: number
-  col: number
-  kind: "error" | "warn"
-}
 
 class AllocFinder {
   issues: LintIssue[] = []
