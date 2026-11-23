@@ -5,7 +5,7 @@
 // genuinely dynamic to chase: commands do not take effect instantly and
 // overshooting controllers will visibly oscillate.
 //
-// Channels match the serial backend (coming), so one .tq source drives either.
+// Channels match SerialBackend exactly, so one .tq source drives either.
 
 import type { Backend } from "./backend.ts"
 import { vec3, isVec3, isUnitVal, rawUnitVal, type TorqueValue, type Vec3Val } from "../values.ts"
