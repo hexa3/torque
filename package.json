@@ -6,6 +6,9 @@
   "bin": {
     "torque": "./src/cli.ts"
   },
+  "engines": {
+    "node": ">=22.6"
+  },
   "scripts": {
     "start": "node src/cli.ts"
   }
