@@ -163,7 +163,6 @@ export class Scheduler {
       }
       const loop = new ScheduledLoop(decl, this.interp, (_n, err) => {
         console.error(`[fatal] loop '${_n}' disarmed after error: ${err.message}`)
-        console.error(err.stack)
       }, hz, deadlineUs)
       this.loops.set(decl.name, loop)
     }
