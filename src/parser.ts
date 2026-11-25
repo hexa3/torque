@@ -214,9 +214,11 @@ export class Parser {
     return { kind: "if", cond, then, pos }
   }
 
-  // ---- expressions ----
+  // ---- expressions (precedence climbing) ----
 
   parseExpr(): Expr {
+    // Only statement-level assignment is supported; inside expressions,
+    // start at logical-or.
     return this.parseOr()
   }
 
