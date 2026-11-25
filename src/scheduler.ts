@@ -177,14 +177,14 @@ export class Scheduler {
     for (const l of this.loops.values()) l.disarm()
   }
 
-  isAnyRunning(): boolean {
-    for (const l of this.loops.values()) if (l.running) return true
-    return false
-  }
-
   stop(name?: string) {
     if (name === undefined) { this.stopAll(); return }
     this.loops.get(name)?.disarm()
+  }
+
+  isAnyRunning(): boolean {
+    for (const l of this.loops.values()) if (l.running) return true
+    return false
   }
 
   reportLines(): string[] {
