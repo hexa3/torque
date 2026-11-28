@@ -8,21 +8,6 @@
 import { formatUnitVal, trimNum, UNITS, describeDims, makeUnitVal, rawUnitVal, dimsKey, mulDims, divDims } from "./units.ts"
 import type { UnitVal, DimMap } from "./units.ts"
 
-export type TorqueValue =
-  | number | boolean | string | null
-  | UnitVal | Vec3Val | PoseVal | TransformVal | FrameVal
-  | TorqueValue[] | Map<string, TorqueValue>
-  | BuiltinVal
-
-export interface BuiltinVal {
-  builtin: string                       // name, e.g. "sin"
-  call: (args: TorqueValue[]) => TorqueValue
-}
-
-export function makeBuiltin(name: string, call: (args: TorqueValue[]) => TorqueValue): BuiltinVal {
-  return { builtin: name, call }
-}
-
 // ---------- scalar unit arithmetic ----------
 
 export function uadd(a: UnitVal, b: UnitVal): UnitVal {
@@ -115,6 +100,21 @@ export interface Vec3Val {
   y: UnitVal
   z: UnitVal
   dims: DimMap
+}
+
+export type TorqueValue =
+  | number | boolean | string | null
+  | UnitVal | Vec3Val | PoseVal | TransformVal | FrameVal
+  | TorqueValue[] | Map<string, TorqueValue>
+  | BuiltinVal
+
+export interface BuiltinVal {
+  builtin: string                       // name, e.g. "sin"
+  call: (args: TorqueValue[]) => TorqueValue
+}
+
+export function makeBuiltin(name: string, call: (args: TorqueValue[]) => TorqueValue): BuiltinVal {
+  return { builtin: name, call }
 }
 
 export function vec3(x: UnitVal, y: UnitVal, z: UnitVal): Vec3Val {
