@@ -1,7 +1,7 @@
 {
   "name": "torque",
-  "version": "0.0.1",
-  "description": "a little language for robots",
+  "version": "0.1.0",
+  "description": "Torque: a real-time robotics control language with physical units, deterministic loops, pub/sub, backend swap, and LLM tool export",
   "type": "module",
   "bin": {
     "torque": "./src/cli.ts"
