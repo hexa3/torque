@@ -251,7 +251,11 @@ export class Interpreter {
       case "str": return e.value
       case "bool": return e.value
       case "nil": return null
-      case "ident": return env.get(e.name)
+      case "ident": {
+        const v = env.get(e.name)
+        if (isBuiltin(v)) return v
+        return v
+      }
       case "topicref": return "/" + e.path
       case "unary": {
         const v = await this.evalExpr(e.expr, env)
