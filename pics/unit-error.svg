@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="489" height="120" viewBox="0 0 489 120">
+<rect width="489" height="120" rx="10" fill="#0d1117"/>
+<rect width="489" height="30" rx="10" fill="#161b22"/><rect y="20" width="489" height="10" fill="#161b22"/>
+<circle cx="18" cy="15" r="6" fill="#ff5f57"/><circle cx="38" cy="15" r="6" fill="#febc2e"/><circle cx="58" cy="15" r="6" fill="#28c840"/>
+<text x="244.5" y="20" fill="#8b949e" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="12" text-anchor="middle">torque</text>
+<text x="18" y="54" fill="#7ee787" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="14" xml:space="preserve">$ node src/cli.ts run examples/02_unit_error.tq</text>
+<text x="18" y="73" fill="#c9d1d9" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="14" xml:space="preserve">about to add incompatible units...</text>
+<text x="18" y="92" fill="#ff7b72" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="14" xml:space="preserve">runtime error: type error: cannot add Length and Angle</text>
+</svg>
